@@ -1008,8 +1008,9 @@ class ScriptTask(GameUi, Summon, DailyTriflesAssets):
         if not self.wait_until_appear(self.I_GIFT_DAILY_SELECTED, wait_time=3):
             logger.warning('[每日琐事] 未切换到日常页')
             return
-        self.screenshot()
-        if not self.appear(self.I_GIFT_SIGN):
+        # 页签高亮是即时反馈，内容区要再渲染一会签到入口才出现；轮换后期负载高时
+        # 渲染可迟至 1s+，单次判断会在切换动画中误报「未找到」
+        if not self.wait_until_appear(self.I_GIFT_SIGN, wait_time=3):
             logger.warning('[每日琐事] 未找到礼包签到')
             return
 
