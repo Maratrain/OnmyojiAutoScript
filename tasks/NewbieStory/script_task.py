@@ -48,6 +48,11 @@ class ScriptTask(GameUi, GeneralBattle, NewbieStoryAssets, ActivityShikigamiAsse
     # 低于该分数的候选也记录日志，便于排查"差一点命中"的场景变体。
     DISK_NEAR_MISS_SCORE = 0.70
 
+    # 主页退出判定复核参数：点击剧情入口后过场动画要 1~2s 才盖住庭院，
+    # 期间庭院底栏仍可见，须连续多帧确认稳定在庭院才允许结束任务。
+    MAIN_CONFIRM_ATTEMPTS = 4
+    MAIN_CONFIRM_INTERVAL = 0.8
+
     @cached_property
     def _config(self):
         return self.config.model.newbie_story
@@ -534,6 +539,30 @@ class ScriptTask(GameUi, GeneralBattle, NewbieStoryAssets, ActivityShikigamiAsse
         # a less-specific icon or a blank-area click in this same frame.
         return True
 
+    def _confirm_back_on_main(self):
+        """主页特征命中后延迟复核，防止把剧情过场误判成剧情结束。
+
+        点击剧情入口（气泡/问号/战斗图标）后，过场动画要 1~2s 才盖住
+        庭院，期间庭院底栏仍可见；若立刻判定"已回到主页"会提前结束
+        任务，调度器随后确保主界面时识别不出剧情页面，会按返回键把
+        刚点进去的剧情退出去（2026-12-05 实机复现：点气泡 0.27s 后即
+        判结束，剧情随即被 GotoMain 的返回圆圈点击退出）。
+        复核期间出现跳过控件或庭院特征消失（过场/加载盖住庭院）视为
+        剧情继续，交回主循环处理；连续多帧稳定在庭院才确认结束。
+        """
+        for _ in range(self.MAIN_CONFIRM_ATTEMPTS):
+            sleep(self.MAIN_CONFIRM_INTERVAL)
+            self.screenshot()
+            if self._click_visible_skip_now():
+                logger.info('[新手剧情] 复核期间出现跳过控件，视为剧情继续')
+                return False
+            on_main = (self.appear(self.I_CHECK_MAIN, interval=None)
+                       or self.appear(self.I_STORY_CHECK_MAIN_NEWBIE, interval=None))
+            if not on_main:
+                logger.info('[新手剧情] 复核期间主页特征消失，视为剧情过场继续')
+                return False
+        return True
+
     def handle_once(self):
         """处理一帧；返回 True 表示识别并执行了动作。"""
         self.screenshot()
@@ -638,7 +667,11 @@ class ScriptTask(GameUi, GeneralBattle, NewbieStoryAssets, ActivityShikigamiAsse
         # 沿用探索任务的 page_main 页面标志。剧情气泡和跳过均不存在时，
         # 返回主页代表本轮新手剧情已经结束，不再执行空白区域点击。
         # 缘初新手庭院与默认庭院模板差异大，补充专用识别并联判断。
+        # 主页判定命中后须延迟复核：剧情入口点击后的过场动画期间庭院
+        # 底栏仍可见，立刻结束会让调度器把刚进入的剧情退出去。
         if self.appear(self.I_CHECK_MAIN) or self.appear(self.I_STORY_CHECK_MAIN_NEWBIE):
+            if not self._confirm_back_on_main():
+                return True
             logger.info('[新手剧情] 已回到主页且无剧情控件，新手剧情结束')
             self.set_next_run(task='NewbieStory', success=True, finish=True)
             raise TaskEnd('NewbieStory returned to main page')
