@@ -4,6 +4,7 @@
 from module.base.timer import Timer
 from module.exception import RequestHumanTakeover, GameTooManyClickError, GameStuckError
 from module.logger import logger
+from tasks.Component.SwitchAccount.assets import SwitchAccountAssets
 from tasks.GameUi.assets import GameUiAssets
 from tasks.GameUi.chess_battle import ChessBattleNavigationMixin
 from tasks.Restart.assets import RestartAssets
@@ -74,6 +75,13 @@ class LoginService(
             self.screenshot()
             # 截图与窗口枚举有竞态，截图后再查一次，避免刚出现的 MPay 进入图像识别
             if handle_desktop_login_popup():
+                continue
+            # 网易通行证快捷登录弹窗：模态遮罩会挡住底下的「进入游戏」，但 OCR 仍能读到
+            # 被遮暗的文字导致连点无效，必须先点弹窗内的「登录」按钮走通行证快捷登录
+            # （复用切号组件的弹窗 logo 与登录按钮资产，离线实测两资产在弹窗帧得分 1.0）
+            if self.appear(SwitchAccountAssets.I_SA_NETEASE_GAME_LOGO, interval=0.8) \
+                    and self.appear_then_click(SwitchAccountAssets.I_SA_ACCOUNT_LOGIN_BTN, interval=1.5):
+                logger.info('[登录] 点击网易账号登录弹窗的登录按钮')
                 continue
             # 取消“返回中断的棋局战斗”，改走棋局结算流程
             if self.appear_then_click(self.I_RETURN_CHESS_CANCEL, interval=0.8):
