@@ -1,0 +1,11 @@
+[
+  {
+    "itemName": "fg_remain_pass",
+    "roiFront": "539,23,88,31",
+    "roiBack": "539,23,88,31",
+    "mode": "DigitCounter",
+    "method": "Default",
+    "keyword": "",
+    "description": "活动门票数量"
+  }
+]

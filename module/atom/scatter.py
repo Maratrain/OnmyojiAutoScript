@@ -29,9 +29,18 @@ class RuleScatter(RuleClick):
         roi_front: tuple,
         roi_back: tuple,
         polygon: list[tuple[int, int]] | tuple[tuple[int, int], ...],
+        focus_count: int | None = None,
+        functional: bool = False,
         name: str = None,
     ) -> None:
-        super().__init__(roi_front=roi_front, roi_back=roi_back, name=name)
+        # focus_count 为生成器（assets_extract）侧的显式重心数声明，仅校验存储；
+        # 本地点击重心仍走自适应生成，不改变已实测的分布行为。
+        if focus_count is not None and (
+                isinstance(focus_count, bool) or not isinstance(focus_count, int)
+                or focus_count <= 0):
+            raise ValueError('focus_count must be a positive integer')
+        self.focus_count = focus_count
+        super().__init__(roi_front=roi_front, roi_back=roi_back, name=name, functional=functional)
         self.polygon = self._normalize_polygon(polygon)
         # 规则对象在脚本启动、加载 assets.py 时创建，因此每次重启都会
         # 重新计算一组点击重心。
@@ -63,6 +72,15 @@ class RuleScatter(RuleClick):
         cls._task_context_generation += 1
         cls._active_task_name = None
         cls._active_task_started_at = None
+
+    def reset_click_focuses(self) -> None:
+        """重置本规则的点击重心与任务内倾向状态（活动任务 before_run 时调用）。"""
+        self.click_focuses = self._generate_click_focuses()
+        self.click_focus_weights = self._generate_focus_weights()
+        self._task_bias_state = {
+            'generation': -1,
+            'indices': (),
+        }
 
     def coord(self) -> tuple:
         return self._random_normal_point()

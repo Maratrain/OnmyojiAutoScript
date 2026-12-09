@@ -1,312 +1,210 @@
-import time
+from tasks.GameUi.assets import GameUiAssets
+"""式神活动三种玩法共用运行能力。"""
 
-from datetime import datetime, timedelta
-import random
-from tasks.Component.GeneralBattle.general_battle import (
-    GeneralBattle,
-    ExitMatcher,
-    BattleContext,
-    BattleAction,
-)
+from collections.abc import Callable
+from datetime import datetime
+
 from cached_property import cached_property
 
 from module.atom.image import RuleImage
 from module.base.protect import random_sleep
-from module.base.timer import Timer
 from module.exception import TaskEnd
 from module.logger import logger
-
-from tasks.base_task import BaseTask
 from tasks.ActivityShikigami.assets import ActivityShikigamiAssets
-from tasks.ActivityShikigami.config import GeneralBattleConfig, ActivityShikigami
+from tasks.ActivityShikigami.config import ActivityShikigami, BATTLE_TYPES
+from tasks.ActivityShikigami.settlement import settlement_random_click
+from tasks.Component.GeneralBattle.config_general_battle import GeneralBattleConfig
+from tasks.Component.GeneralBattle.general_battle import BattleAction, BattleContext, GeneralBattle
 from tasks.Component.SwitchSoul.switch_soul import SwitchSoul
 from tasks.GameUi.game_ui import GameUi
 import tasks.ActivityShikigami.page as pages
-from typing import Optional, Callable
 
 
-class LimitTimeOut(Exception):
-    pass
+class ActivityResourceNotEnough(Exception):
+    """当前子玩法资源不足，可以切换到下一项。"""
 
 
-class LimitCountOut(Exception):
-    pass
+class ActivitySharedMixin:
+    """活动任务共享行为（对应 kongdr BaseActivity，本地 BaseActivity 继承
+    GeneralBattle 会与活动基类列表产生 MRO 冲突，故改为本任务的轻量 mixin）。"""
+
+    @staticmethod
+    def verify_zero_ticket(
+        ticket_name: str,
+        fallback_action: Callable[[], bool],
+    ) -> bool:
+        """门票 OCR 为零时执行一次真实入口操作确认门票是否耗尽。"""
+        logger.warning(f'{ticket_name} OCR 为零，执行一次兜底进入确认门票是否耗尽')
+        if fallback_action():
+            logger.info(f'{ticket_name} 兜底进入成功')
+            return True
+        logger.info(f'{ticket_name} 确认门票已耗尽')
+        return False
 
 
-class TicketsNotEnough(Exception):
-    pass
+class BaseAct(GameUi, GeneralBattle, SwitchSoul, ActivitySharedMixin, ActivityShikigamiAssets):
+    """统一保存计数、软时间边界、随机休息、御魂和战斗配置。"""
 
-
-class StateMachine(BaseTask):
-    run_idx: int = 0  # 当前爬塔类型
-    _count_map = None
-    _pre_tickets_map = None
-    switch_souled: dict[str, bool] = {}
+    def __init__(self, config, device):
+        super().__init__(config, device)
+        self.action_count = {name: 0 for name in BATTLE_TYPES}
+        climb_consumables = (
+            'pass', 'ap_pass', 'boss', 'ap100', 'penta_pass'
+        )
+        self.climb_consumable_count = {
+            name: -1 for name in climb_consumables
+        }
+        self.climb_pending_consumption = {
+            name: 0 for name in climb_consumables
+        }
+        self.climb_ocr_correction_rounds = {
+            name: 0 for name in climb_consumables
+        }
+        self.penta_pass_active = False
+        self.pass_action_count = {'easy': 0, 'hard': 0}
+        self.current_pass_mode = None
+        self.switched_soul = {name: False for name in BATTLE_TYPES}
+        self.current_action_type = ''
+        self.activity_time_reached = False
 
     @cached_property
     def conf(self) -> ActivityShikigami:
         return self.config.model.activity_shikigami
 
     @property
-    def climb_type(self) -> str:
-        if self.run_idx >= len(self.conf.general_climb.run_sequence_v):
-            return self.conf.general_climb.run_sequence_v[-1]
-        return self.conf.general_climb.run_sequence_v[self.run_idx]
-
-    @property
-    def count_map(self) -> dict[str, int]:
-        """
-        :return: key: climb type, value: run count
-        """
-        if not getattr(self, "_count_map", None):
-            self._count_map = {
-                climb_type: 0 for climb_type in self.conf.general_climb.run_sequence_v
-            }
-        return self._count_map
-
-    @property
-    def pre_tickets_map(self) -> dict[str, int]:
-        """
-        :return: key: climb type, value: pre tickets num
-        """
-        if not getattr(self, "_pre_tickets_map", None):
-            self._pre_tickets_map = {
-                climb_type: -1 for climb_type in self.conf.general_climb.run_sequence_v
-            }
-        return self._pre_tickets_map
-
-    def update_status(self):
-        """
-        更新全局状态
-        """
-
-        def get_count() -> int:
-            return self.count_map[self.climb_type]
-
-        def get_limit() -> int:
-            limit = getattr(self.conf.general_climb, f"{self.climb_type}_limit", 0)
-            return 0 if not limit else limit
-
-        # 超过运行时间
-        if datetime.now() - self.start_time >= self.conf.general_climb.limit_time_v:
-            logger.info(f'[爬塔] 爬塔类型 {self.climb_type} 时间已用完')
-            raise LimitTimeOut
-        # 次数达到限制
-        if get_count() >= get_limit():
-            logger.info(f'[爬塔] 爬塔类型 {self.climb_type} 已达次数上限')
-            raise LimitCountOut
-
-    def switch_next(self):
-        """
-        切换下一种爬塔类型
-        :return: True 切换成功 or False
-        """
-        self.run_idx += 1
-        if self.run_idx >= len(self.conf.general_climb.run_sequence_v):
-            logger.info('[爬塔] 所有爬塔活动已完成')
-            return False
-        # 切换爬塔类型了, 恢复所有状态
-        self.current_count = 0
-        logger.hr(f'[爬塔] 切换到 {self.climb_type}', 2)
-        return True
-
-
-class BaseAct(StateMachine, GameUi, GeneralBattle, SwitchSoul, ActivityShikigamiAssets):
-    """爬塔活动基类"""
-
-    def _exit_matcher(self) -> ExitMatcher | None:
-        return self.I_ACT_FIRE
-
-    def _handle_result(
-        self, context: BattleContext, config: GeneralBattleConfig
-    ) -> BattleAction:
-        if self.climb_type == "boss":
-            self.appear_then_click(self.I_UI_BACK_RED, interval=1.5)
-        return super()._handle_result(context, config)
+    def scheduled_task_name(self) -> str:
+        return 'ActivityShikigami'
 
     def before_run(self):
+        self.C_SAFE_RANDOM_CLICK_AREA_ACT.reset_click_focuses()
         pages.page_battle_result = self.navigator.resolve_page(pages.page_battle_result)
         pages.page_battle_result.recognizer = pages.any_of(
-            self.I_UI_BACK_RED, pages.page_battle_result.recognizer
+            pages.all_of(
+                lambda task: not task.current_action_type.startswith('exp_')
+                or not task.appear(task.I_EVENT_FIGHT),
+                self.I_UI_BACK_RED,
+            ),
+            pages.page_battle_result.recognizer,
         )
 
-    @property
-    def act_page_handle_dict(self) -> dict[pages.Page, Callable]:
-        """活动页面和处理器的映射"""
-        return {
-            pages.page_act_pass: self._run_pass,
-            pages.page_act_ap: self._run_ap,
-            pages.page_act_ap100: self._run_ap100,
-            pages.page_act_boss: self._run_boss,
-            pages.page_battle_prepare: lambda: self.run_general_battle(
-                getattr(self.conf, f"{self.climb_type}_battle_conf"),
-                battle_key=f"act_{self.climb_type}",
-            ),
-            pages.page_battle: lambda: self.run_general_battle(
-                getattr(self.conf, f"{self.climb_type}_battle_conf"),
-                battle_key=f"act_{self.climb_type}",
-            ),
-            pages.page_reward: lambda: self.click(
-                pages.random_click(ltrb=(False, False, True, False)), interval=1.5
-            ),
-        }
+    def _exit_matcher(self):
+        if self.current_action_type == 'fakegod':
+            return self.I_FG_ACT_FIRE
+        if self.current_action_type in ('ap', 'pass', 'ap100', 'boss'):
+            return self._climb_fire_rule(self.current_action_type)
+        return None
 
-    def run(self):
-        self.before_run()
-        for climb_type in self.conf.general_climb.run_sequence_v:
-            logger.hr(f'[爬塔] 开始运行 {self.climb_type}', 1)
-            dest_page: Optional[pages.Page] = getattr(
-                pages, f"page_act_{climb_type}", None
+    def _handle_result(self, context: BattleContext, config: GeneralBattleConfig) -> BattleAction:
+        if self.current_action_type == 'boss':
+            pages.handle_activity_close(self)
+        return super()._handle_result(context, config)
+
+    def battle_config(self, action_type: str) -> GeneralBattleConfig:
+        if action_type == 'pass' and getattr(self, 'current_pass_mode', None) == 'hard':
+            action_type = 'pass_hard'
+        return getattr(self.conf, f'{action_type}_battle_conf')
+
+    def _sync_activity_team_lock(self, action_type: str, unlock_rule: RuleImage, page_check: RuleImage):
+        self.ui_click_until_appear(
+            unlock_rule,
+            page_check=page_check,
+            expected_present=not self.battle_config(action_type).lock_team_enable,
+            interval=1.5,
+        )
+
+    def _battle_settlement_click(self):
+        return settlement_random_click(self.C_SAFE_RANDOM_CLICK_AREA_ACT)
+
+    def action_limit(self, action_type: str) -> int:
+        return self.conf.general_config.limit_for(action_type)
+
+    def time_limit_reached(self) -> bool:
+        reached = datetime.now() - self.start_time >= self.conf.general_config.limit_time_v
+        if reached and not self.activity_time_reached:
+            logger.info('[活动] 任务时间已达上限, 下一行动开始前停止')
+        self.activity_time_reached = self.activity_time_reached or reached
+        return self.activity_time_reached
+
+    def prepare_next_action(self, action_type: str) -> bool:
+        """下一次骰子/战斗/行动的唯一软停止与随机休眠节点。"""
+        limit = self.action_limit(action_type)
+        if limit <= 0 or self.action_count[action_type] >= limit:
+            logger.info(
+                f'[活动] {action_type} 行动次数已达上限: '
+                f'{self.action_count[action_type]}/{limit}'
             )
-            if not dest_page:
-                logger.warning(f'[爬塔] 不支持 {climb_type} 页面')
-                continue
-            self.goto_page(dest_page)
-            cur_battle_conf = getattr(self.conf, f"{climb_type}_battle_conf")
-            if cur_battle_conf is None:
-                logger.warning(f'[爬塔] 不支持 {climb_type} 战斗配置')
-                continue
-            self.lock_team(cur_battle_conf)
-            try:
-                while True:
-                    self.screenshot()
-                    self.update_status()
-                    current_page = self.get_current_page()
-                    if current_page is None:
-                        time.sleep(0.5)
-                        continue
-                    handle = self.act_page_handle_dict.get(current_page, None)
-                    if handle is None:
-                        self.goto_page(dest_page)
-                        continue
-                    handle()
-            except (LimitCountOut, LimitTimeOut, TicketsNotEnough):
-                pass
-            finally:
-                self.switch_next()  # 切换下一个爬塔类型
-        self.goto_page(pages.page_main)
-        if self.conf.general_climb.active_souls_clean:
-            self.set_next_run(
-                task="SoulsTidy", success=False, finish=False, target=datetime.now()
-            )
-        self.set_next_run(task="ActivityShikigami", success=True)
-        raise TaskEnd
+            return False
+        if self.time_limit_reached():
+            return False
 
-    def _run_pass(self):
-        self._run_common()
-
-    def _run_ap(self):
-        self._run_common()
-
-    def _run_ap100(self):
-        self._run_common()
-
-    def _run_boss(self):
-        self._run_common()
-
-    def _run_common(self):
-        if not self.check_tickets_enough():
-            logger.warning('[爬塔] 门票已用完，等待下次运行')
-            raise TicketsNotEnough
-        self.switch_soul(self.I_BATTLE_MAIN_TO_RECORDS)
-        if self.conf.general_climb.random_sleep:
+        if self.conf.general_config.random_sleep:
             random_sleep(probability=0.2)
-        if self.enter_battle():
-            self.count_map[self.climb_type] += 1
-            self.run_general_battle(
-                getattr(self.conf, f"{self.climb_type}_battle_conf"),
-                battle_key=f"act_{self.climb_type}",
-            )
+            if self.time_limit_reached():
+                return False
 
-    def enter_battle(self):
-        click_times, max_times = 0, random.randint(3, 5)
-        while True:
-            self.screenshot()
-            if self.is_in_battle(False):
-                return True
-            if click_times >= max_times:
-                logger.warning(
-                    f'[爬塔] {self.climb_type} 无法进入战斗，点击已达最大次数'
-                )
-                raise TicketsNotEnough
-            if self.appear(self.I_UI_BACK_RED, interval=1):
-                logger.warning(
-                    f'[爬塔] {self.climb_type} 无法进入战斗，出现红色关闭按钮，可能门票不足'
-                )
-                raise TicketsNotEnough
-            if self.appear_then_click(
-                self.I_UI_CONFIRM_SAMLL, interval=1
-            ) or self.click_ui_confirm(interval=1):
-                continue
-            if self.ocr_appear_click(self.O_FIRE, interval=1.5):
-                self.device.click_record_clear()
-                click_times += 1
-                logger.info(f'[爬塔] 尝试点击战斗，剩余次数[{max_times - click_times}]')
-                continue
+        self.current_action_type = action_type
+        return True
 
-    def switch_soul(self, enter_button: RuleImage):
-        if self.switch_souled.get(self.climb_type, False):
-            return
-        self.switch_souled[self.climb_type] = True
-        conf = self.conf.switch_soul_config
-        enable_switch = getattr(conf, f"enable_switch_{self.climb_type}", False)
-        enable_by_name = getattr(
-            conf, f"enable_switch_{self.climb_type}_by_name", False
+    def record_action(self, action_type: str):
+        self.action_count[action_type] += 1
+        logger.info(
+            f'[活动] {action_type} 行动次数: '
+            f'{self.action_count[action_type]}/{self.action_limit(action_type)}'
         )
-        if not enable_switch and not enable_by_name:
+
+    def _switch_soul(self, action_type: str):
+        target = str(getattr(self.conf.switch_soul_config, f'{action_type}_group_team')).strip()
+        if target.startswith('name:'):
+            group, team = target[5:].split(',', 1)
+            self.run_switch_soul_by_name(group.strip(), team.strip())
+        else:
+            self.run_switch_soul(target)
+
+    def switch_soul_for(
+        self,
+        action_type: str,
+        enter_button: RuleImage,
+        *,
+        return_page=None,
+        exit_records: bool = False,
+    ):
+        """按六种战斗字段切换一次御魂。"""
+        if self.switched_soul[action_type]:
             return
-        logger.hr('[爬塔] 开始切换御魂', 2)
+        conf = self.conf.switch_soul_config
+        self.switched_soul[action_type] = True
+        if not getattr(conf, f'enable_switch_{action_type}'):
+            return
+
         conf.validate_switch_soul()
+        logger.hr(f'开始切换御魂: {action_type}', 2)
         self.ui_click(enter_button, stop=self.I_CHECK_RECORDS, interval=1)
-        if enable_by_name:
-            group, team = getattr(conf, f"{self.climb_type}_group_team_name").split(",")
-            self.run_switch_soul_by_name(group, team)
-        elif enable_switch:
-            group_team = getattr(conf, f"{self.climb_type}_group_team")
-            self.run_switch_soul(group_team)
-        self.goto_page(getattr(pages, f"page_act_{self.climb_type}"))
+        self._switch_soul(action_type)
 
-    def lock_team(self, battle_conf: GeneralBattleConfig):
-        """
-        根据配置判断当前爬塔类型是否锁定阵容, 并执行锁定或解锁
-        """
-        enable = battle_conf.lock_team_enable
-        if enable:
-            logger.info(f'[爬塔] 锁定 {self.climb_type} 队伍')
-            match self.climb_type:
-                case "ap" | "boss":
-                    self.ui_click(self.I_AP_UNLOCK, stop=self.I_AP_LOCK, interval=1.5)
-                case _:
-                    self.ui_click(self.I_UNLOCK, stop=self.I_LOCK, interval=1.5)
+        if exit_records:
+            self.exit_shikigami_records()
+        if return_page is not None:
+            self.goto_page(return_page)
+
+    def switch_soul_for_from_courtyard(self, action_type: str):
+        """导航进入式神录，按原配置切换指定玩法的御魂预设。"""
+        if self.switched_soul[action_type]:
             return
-        logger.info(f'[爬塔] 解锁 {self.climb_type} 队伍')
-        match self.climb_type:
-            case "ap" | "boss":
-                self.ui_click(self.I_AP_LOCK, stop=self.I_AP_UNLOCK, interval=1.5)
-            case _:
-                self.ui_click(self.I_LOCK, stop=self.I_UNLOCK, interval=1.5)
+        conf = self.conf.switch_soul_config
+        self.switched_soul[action_type] = True
+        if not getattr(conf, f'enable_switch_{action_type}'):
+            return
 
-    def check_tickets_enough(self) -> bool:
-        """
-        判断当前爬塔门票是否足够
-        :return: True 可以运行 or False
-        """
-        logger.hr(f'[爬塔] 检查 {self.climb_type} 门票')
-        self.screenshot()
-        remain_times = 0
-        if self.climb_type == "pass":
-            remain_times = self.O_REMAIN_PASS.ocr_digit(self.device.image)
-        if self.climb_type == "ap":
-            remain_times = self.O_REMAIN_AP.ocr_digit(self.device.image)
-        if self.climb_type == "boss":
-            cur, remain_times, total = self.O_REMAIN_BOSS.ocr_digit_counter(
-                self.device.image
-            )
-        if self.climb_type == "ap100":
-            remain_times = self.O_REMAIN_AP100.ocr_digit(self.device.image)
-        # 上一次识别的票的数量和这一次识别的数量差距大于1, 则认为票数量有误, 允许继续挑战
-        if self.pre_tickets_map[self.climb_type] - remain_times > 1:
-            self.pre_tickets_map[self.climb_type] -= 1
-            return True
-        self.pre_tickets_map[self.climb_type] = remain_times
-        return remain_times > 0
+        conf.validate_switch_soul()
+        logger.hr(f'经导航开始切换御魂: {action_type}', 2)
+        self.goto_page(pages.page_shikigami_records)
+        self._switch_soul(action_type)
+
+        self.exit_shikigami_records()
+
+    def finish_activity_task(self):
+        self.goto_page(pages.page_main)
+        if self.conf.general_config.active_souls_clean:
+            self.set_next_run(task='SoulsTidy', success=False, finish=False, target=datetime.now())
+        self.set_next_run(task=self.scheduled_task_name, success=True)
+        raise TaskEnd
