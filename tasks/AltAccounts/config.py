@@ -6,7 +6,7 @@ from pydantic import Field, model_validator, model_serializer, ValidationError
 
 from deploy.logger import logger
 from tasks.Component.SwitchAccount.switch_account_config import AccountInfo
-from tasks.Component.config_base import ConfigBase, DateTime, MultiLine, Time, TimeDelta
+from tasks.Component.config_base import ConfigBase, DateTime, MultiLine, Time, TimeDelta, dynamic_hide
 from tasks.Component.config_scheduler import Scheduler as BaseScheduler
 
 
@@ -77,6 +77,10 @@ class AltAccountsConfig(ConfigBase):
     login_back_enable: bool = Field(default=False, description='alt_login_back_enable_help')
     # 切回的主力角色名（需与本账号下已存在的角色名完全一致）
     login_back_character: str = Field(default='', description='alt_login_back_character_help')
+    # 自动皮肤运行前的全局配置备份；正常结束或下次启动时恢复，避免异常退出污染用户设置
+    original_costume_config: dict[str, str] = Field(default_factory=dict)
+
+    hide_fields = dynamic_hide('original_costume_config')
 
 
 class AltAccounts(ConfigBase):
@@ -136,14 +140,18 @@ class AltAccounts(ConfigBase):
 
         return v
 
-    @model_serializer()
-    def serializer_model(self, value: Any) -> Dict[str, Any]:
+    @model_serializer(mode='plain')
+    def serializer_model(self, info) -> Dict[str, Any]:
         properties = self.__dict__
         data = {}
 
         def v_dump(v):
             try:
-                return v.model_dump()
+                data = v.model_dump(mode=info.mode, context=info.context)
+                if isinstance(v, AltAccountsConfig) and info.context and info.context.get('hide', False):
+                    # 外层自定义 serializer 不会执行嵌套模型的 field_serializer，这里显式剔除隐藏项。
+                    data.pop('original_costume_config', None)
+                return data
             except AttributeError as e:
                 logger.error(e)
                 return v

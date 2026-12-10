@@ -10,6 +10,7 @@ from module.logger import logger
 from module.base.timer import Timer
 from module.notify.notify import Notifier
 from tasks.AreaBoss.script_task import ScriptTask as AreaBossScriptTask
+from tasks.AltAccounts.costume_auto import AltAccountsCostumeManager
 from tasks.Component.SwitchAccount.switch_account import SwitchAccount
 from tasks.Component.SwitchAccount.switch_account_config import AccountInfo
 from tasks.DailyTrifles.config import DoneRecord
@@ -19,6 +20,22 @@ from tasks.GameUi.page import page_main, page_mall
 from tasks.RichMan.mall.consignment import Consignment as ConsignmentMixin
 from tasks.WantedQuests.script_task import ScriptTask as WantedQuestsScriptTask
 from tasks.WeeklyTrifles.script_task import ScriptTask as WeeklyTriflesScriptTask
+
+
+class _AltAccountsSwitchAccount(SwitchAccount):
+    def __init__(self, config, device, account, costume_manager):
+        super().__init__(config, device, account)
+        self.costume_manager = costume_manager
+
+    def switchAccount(self):
+        # 登录过程中可能仍要用上一账号的皮肤识别页面，登录成功后必须重新锁定新账号皮肤。
+        self.costume_manager.attach_to_task(self, ('main',))
+        success = super().switchAccount()
+        if success:
+            self.costume_manager.reset_for_new_account()
+            image = self.screenshot()
+            self.costume_manager.detect_and_apply(image, ('main',), force=True)
+        return success
 
 
 class _ConfigSectionProxy:
@@ -140,6 +157,21 @@ class _InnerCooperationScan(WantedQuestsScriptTask):
 class ScriptTask(GameUi):
 
     def run(self):
+        self._costume_manager = AltAccountsCostumeManager(self.config)
+        # 上次异常退出可能留下了自动皮肤配置，先恢复再备份本次原始设置。
+        self._costume_manager.restore_original_from_progress()
+        self._costume_manager.backup_original_to_progress()
+        try:
+            self._run_accounts()
+        finally:
+            self._costume_manager.restore_original_from_progress()
+
+    def _attach_costume_probe(self, task, kinds):
+        # 子任务构造时会按当前全局设置换肤；之后识别到新皮肤需再次同步到类属性。
+        self._costume_manager.reapply_all()
+        self._costume_manager.attach_to_task(task, kinds)
+
+    def _run_accounts(self):
         conf = self.config.alt_accounts
         settings = conf.alt_accounts_config
         had_error = False
@@ -163,7 +195,9 @@ class ScriptTask(GameUi):
                 continue
             logger.hr(f'小号轮换：{accountInfo.character}-{accountInfo.svr}', 2)
             try:
-                suc = SwitchAccount(self.config, self.device, accountInfo).switchAccount()
+                suc = _AltAccountsSwitchAccount(
+                    self.config, self.device, accountInfo, self._costume_manager
+                ).switchAccount()
             except RequestHumanTakeover:
                 raise
             except Exception as e:
@@ -185,7 +219,9 @@ class ScriptTask(GameUi):
             if scan_due:
                 # 登录后先扫协作（悬赏协作会被好友陆续接受，越早扫越准）
                 try:
-                    types = _InnerCooperationScan(config=self.config, device=self.device).scan()
+                    scanner = _InnerCooperationScan(config=self.config, device=self.device)
+                    self._attach_costume_probe(scanner, ('main',))
+                    types = scanner.scan()
                 except RequestHumanTakeover:
                     raise
                 except Exception as e:
@@ -265,7 +301,9 @@ class ScriptTask(GameUi):
                         conf.update_account_complete_time(accountInfo, kind='courtyard_evening')
             if consignment_due:
                 try:
-                    _InnerConsignment(config=self.config, device=self.device).run_consignment()
+                    task = _InnerConsignment(config=self.config, device=self.device)
+                    self._attach_costume_probe(task, ('main',))
+                    task.run_consignment()
                     logger.info('[小号轮换] %s 寄售屋完成', accountInfo.character)
                 except RequestHumanTakeover:
                     raise
@@ -287,7 +325,9 @@ class ScriptTask(GameUi):
             back_info = AccountInfo(character=settings.login_back_character)
             logger.hr('小号轮换：切回主力角色', 2)
             try:
-                suc = SwitchAccount(self.config, self.device, back_info).switchAccount()
+                suc = _AltAccountsSwitchAccount(
+                    self.config, self.device, back_info, self._costume_manager
+                ).switchAccount()
             except Exception as e:
                 logger.error('[小号轮换] 切回角色 %s 异常: %s', settings.login_back_character, e)
                 suc = False
@@ -439,19 +479,25 @@ class ScriptTask(GameUi):
         section = self.config.daily_trifles.model_copy(deep=True)
         section.done_record = DoneRecord()
         proxy = _ConfigSectionProxy(self.config, {'daily_trifles': section})
-        _InnerDailyTrifles(config=proxy, device=self.device).run()
+        task = _InnerDailyTrifles(config=proxy, device=self.device)
+        self._attach_costume_probe(task, ('main', 'courtyard_affair'))
+        task.run()
 
     def _run_weekly_trifles(self):
         """以独立配置节运行每周琐事"""
         section = self.config.weekly_trifles.model_copy(deep=True)
         proxy = _ConfigSectionProxy(self.config, {'weekly_trifles': section})
-        _InnerWeeklyTrifles(config=proxy, device=self.device).run()
+        task = _InnerWeeklyTrifles(config=proxy, device=self.device)
+        self._attach_costume_probe(task, ('main', 'shikigami', 'courtyard_affair'))
+        task.run()
 
     def _run_area_boss(self):
         """以独立配置节运行地域鬼王（挑战设置用「地域鬼王」配置页）"""
         section = self.config.area_boss.model_copy(deep=True)
         proxy = _ConfigSectionProxy(self.config, {'area_boss': section})
-        _InnerAreaBoss(config=proxy, device=self.device).run()
+        task = _InnerAreaBoss(config=proxy, device=self.device)
+        self._attach_costume_probe(task, ('main', 'battle'))
+        task.run()
 
     def _run_courtyard_evening(self) -> bool:
         """17 点逢魔开启后进庭院事务再点一次「一键完成」，完成「现世逢魔」条目。
@@ -463,7 +509,9 @@ class ScriptTask(GameUi):
         section = self.config.daily_trifles.model_copy(deep=True)
         section.done_record = DoneRecord()
         proxy = _ConfigSectionProxy(self.config, {'daily_trifles': section})
-        _InnerDailyTrifles(config=proxy, device=self.device).run_courtyard_affairs()
+        task = _InnerDailyTrifles(config=proxy, device=self.device)
+        self._attach_costume_probe(task, ('main', 'courtyard_affair'))
+        task.run_courtyard_affairs()
         return True
 
 
