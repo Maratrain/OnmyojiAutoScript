@@ -92,6 +92,7 @@ from tasks.DraftDuel.config import DraftDuel
 from tasks.NewbieStory.config import NewbieStory
 from tasks.LevelRush.config import LevelRush
 from tasks.AltAccounts.config import AltAccounts
+from tasks.CustomTask.config import CustomTask, ENTRY_PREFIX
 from tasks.OutingRitual.config import OutingRitual
 from tasks.DivineBarrier.config import DivineBarrier
 from tasks.BudokaiTournament.config import BudokaiTournament
@@ -163,6 +164,7 @@ class ConfigModel(ConfigBase):
     newbie_story: NewbieStory = Field(default_factory=NewbieStory)
     level_rush: LevelRush = Field(default_factory=LevelRush)
     alt_accounts: AltAccounts = Field(default_factory=AltAccounts)
+    custom_task: CustomTask = Field(default_factory=CustomTask)
 
     # 这些是每周任务
     true_orochi: TrueOrochi = Field(default_factory=TrueOrochi)
@@ -331,11 +333,14 @@ class ConfigModel(ConfigBase):
         :param task: 同gui_args函数
         :return:
         """
-        task = convert_to_underscore(task)
-        task = getattr(self, task, None)
+        entry = self.custom_task.entry(task[len(ENTRY_PREFIX):]) if task.startswith(ENTRY_PREFIX) else None
+        if task.startswith(ENTRY_PREFIX) and entry is None:
+            return {}
+        task = entry.task_model() if entry else getattr(self, convert_to_underscore(task), None)
         if task is None:
             logger.warning(f'[配置] 任务 {task} 不存在')
             return {}
+        excluded = {'scheduler'} if entry else {'entries', 'selected_entry_id'} if isinstance(task, CustomTask) else set()
 
         def extract_groups(sch):
             # 从schema 中提取未解析的group的数据
@@ -343,6 +348,8 @@ class ConfigModel(ConfigBase):
             results = {}
             properties = {}
             for key, value in sch["properties"].items():
+                if key in excluded:
+                    continue
                 if 'items' in value:
                     properties[key] = re.search(r"/([^/]+)$", value['items']['$ref']).group(1)
                 else:
@@ -401,7 +408,7 @@ class ConfigModel(ConfigBase):
         groups_value = groups.copy()
 
         result: dict[str, list] = {}
-        for key, value in task.model_dump(context={'hide': True}).items():
+        for key, value in task.model_dump(exclude=excluded, context={'hide': True}).items():
             if value == 0xABCDEF:
                 continue
             if key not in groups:
@@ -417,9 +424,45 @@ class ConfigModel(ConfigBase):
         # 棋局阵容下拉为动态选项（内置+自定义），出参时改写展示项
         if isinstance(task, Chess):
             result = task.oasx_args(result)
+        if entry and entry.type == 'AccountSwitch':
+            result['account'] = [row for row in result['account'] if row['name'] != 'last_complete_time']
+        if isinstance(task, CustomTask):
+            result = task.oasx_args(result)
+            selected = task.selected_entry
+            if selected is not None:
+                fields = self.script_task(ENTRY_PREFIX + selected.id)
+                fields.pop('settings_layout_config', None)
+                result.update(fields)
         return result
 
     def script_set_arg(self, task: str, group: str, argument: str, value) -> bool:
+        custom_task = convert_to_underscore(task) == 'custom_task'
+        if custom_task and group == 'task_list' and argument == 'task_list':
+            try:
+                value = json.loads(value) if isinstance(value, str) else value
+                candidate = CustomTask(entries=value['entries'], selected_entry_id=self.custom_task.selected_entry_id)
+            except (ValueError, KeyError, TypeError):
+                return False
+            self.custom_task.entries = candidate.entries
+            selected = candidate.selected_entry
+            self.custom_task.selected_entry_id = selected.id if selected else ''
+            self.save()
+            return True
+        if custom_task and group == 'task_list':
+            if not isinstance(value, str) or not self.custom_task.set_control(argument, value):
+                return False
+            self.save()
+            return True
+        if custom_task and convert_to_underscore(group) != 'scheduler':
+            selected = self.custom_task.selected_entry
+            if selected is None:
+                return False
+            return self.script_set_arg(ENTRY_PREFIX + selected.id, group, argument, value)
+        entry = self.custom_task.entry(task[len(ENTRY_PREFIX):]) if task.startswith(ENTRY_PREFIX) else None
+        if task.startswith(ENTRY_PREFIX) and (entry is None or convert_to_underscore(group) == 'scheduler'):
+            return False
+        if entry and entry.type == 'AccountSwitch' and argument == 'last_complete_time':
+            return False
         # 验证参数
         task = convert_to_underscore(task)
         group = convert_to_underscore(group)
@@ -447,7 +490,7 @@ class ConfigModel(ConfigBase):
         if isinstance(value, str) and value == 'false':
             value = False
 
-        task_object = getattr(self, task, None)
+        task_object = entry.task_model() if entry else getattr(self, task, None)
         group_object = getattr(task_object, group, None)
         # 棋局阵容下拉为动态选项，写入时先走专用解析
         if isinstance(task_object, Chess) and group == 'chess_config' and argument == 'lineup_bond':
@@ -486,13 +529,15 @@ class ConfigModel(ConfigBase):
 
         # 设置参数
         try:
-            if getattr(task_object, 'settings_layout', None):
-                # 声明式布局任务的多选字段：列表、JSON 列表和旧文本统一验证后再保存，保持实际执行类型稳定
+            if entry or getattr(task_object, 'settings_layout', None):
+                # 自定义条目与声明式布局任务统一验证后再保存，保持实际执行类型稳定
                 candidate = group_object.model_dump()
                 candidate[argument] = value
                 validated = type(group_object).model_validate(candidate)
                 value = getattr(validated, argument)
             setattr(group_object, argument, value)
+            if entry:
+                entry.settings = task_object.model_dump(exclude={'scheduler'})
             logger.info(f'[配置] 设置参数 {self.config_name}.{task}.{group}.{argument}.{value}')
             self.save()  # 我是没有想到什么方法可以使得属性改变自动保存的
             return True

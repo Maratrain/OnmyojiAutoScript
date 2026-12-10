@@ -44,6 +44,8 @@ class ConfigMenu:
         self.menu["Weekly Task"] = ['TrueOrochi', 'RichMan', 'Secret', 'WeeklyTrifles', 'MysteryShop', 'Duel', 'Chess', 'DraftDuel']
         # 活动的任务
         self.menu["Activity Task"] = ['ActivityShikigami', 'MartialTournament', 'MetaDemon', 'MetaDemonTicket', 'FrogBoss', 'FrogChallenge', 'OutingRitual', 'DivineBarrier', 'FloatParade', 'LBS', 'Quiz', 'KittyShop', 'DyeTrials', 'GuguArtStudio', 'BudokaiTournament', 'CubWar', 'IbukiArena']
+        # 游戏辅助
+        self.menu['gamehelper'] = ['CustomTask']
         # 开发工具
         self.menu["Tools"] = ['Image Rule', 'Ocr Rule', 'Click Rule', 'Long Click Rule', 'Swipe Rule', 'List Rule']
 
