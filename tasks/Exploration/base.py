@@ -107,8 +107,16 @@ class BaseExploration(GameUi, GeneralBattle, GeneralRoom, GeneralInvite, Replace
     O_E_SUSHI_NUMBER = RuleOcr(
         roi=(881, 0, 181, 53), area=(881, 0, 181, 53),
         mode='Single', method='Default', keyword='', name='sushi_number')
-    # 详情页右下角成就提示横幅(困难选中态): 含「可同时解锁」= 章节成就未达成,
-    # 横幅消失即已达成, 据此跳过无需重复清怪的章节
+    # 详情页探索按钮上方的「成就奖励」气泡(困难选中态): 困难 boss 未击杀时
+    # 挂载, 只裁左侧「成就/奖励」两行文字本体(含气泡自身红描边一角), 避开
+    # 右侧每章不同的奖励图标; 离线正样本 0.986、29 张历史杂图零误命中
+    I_E_ACHIEVEMENT_BUBBLE = RuleImage(
+        roi_front=(1005, 498, 49, 54), roi_back=(960, 470, 270, 135),
+        threshold=0.85, method='Template matching',
+        file='./tasks/Exploration/res/explore_achievement_bubble.png')
+    # 详情页右下角成就提示横幅(困难选中态): 含「可同时解锁」= 章节成就未达成;
+    # 但横幅只在普通难度成就未解锁的章节显示(普通已通关的章节无此提示),
+    # 不能单独作为已达成判据, 仅作气泡判据的兜底
     O_E_ACHIEVEMENT_HINT = RuleOcr(
         roi=(840, 680, 425, 36), area=(840, 680, 425, 36),
         mode='Full', method='Default', keyword='可同时解锁', name='achievement_hint')
@@ -878,9 +886,14 @@ class BaseExploration(GameUi, GeneralBattle, GeneralRoom, GeneralInvite, Replace
     def _sweep_achievement_done(self) -> bool:
         """判断章节成就是否已达成(要求当前处于困难选中态的详情页且已截图)。
 
-        成就未达成时详情页右下角有横幅「成就达成后可同时解锁普通难度成就奖励」;
-        横幅消失即已达成, 该章无需再清。
+        双判据: 成就未达成时探索按钮上挂「成就奖励」气泡(正向判据, 稳定);
+        普通难度成就未解锁的章节还会在底部显示横幅「成就达成后可同时解锁
+        普通难度成就奖励」。普通已通关的章节不显示该横幅, 旧逻辑单靠
+        「横幅消失=已达成」会把这类未达成章节误判成已达成直接跳过, 故改为
+        气泡或横幅任一在场即未达成, 两者都消失才跳过。
         """
+        if self.appear(self.I_E_ACHIEVEMENT_BUBBLE):
+            return False
         return self.O_E_ACHIEVEMENT_HINT.ocr(self.device.image) == (0, 0, 0, 0)
 
     def _sweep_one_chapter(self, level: ExplorationLevel, pos: tuple) -> str:
