@@ -607,11 +607,11 @@ class BaseExploration(GameUi, GeneralBattle, GeneralRoom, GeneralInvite, Replace
                 return None
         return None
 
-    def _scan_sidebar(self) -> tuple[list, list]:
-        """扫描章节侧边栏。
+    def _scan_sidebar_named(self) -> list:
+        """OCR 章节名并配对坐标, 返回 [(level, (x, y)), ...], 按 y 升序。
 
-        返回 (带成就宝箱的章节行, 可见章节列表):
-        行为 (ExplorationLevel, (x, y)), 即章节名点击中心; 两列均按章节序升序。
+        侧边栏可见章节是连续的, 与相邻行章节序相差超过 2 的解析结果视为
+        误读丢弃(如 第七章 被重误读成 第十意 后会被错恢复成 第十章)。
         要求调用前已截图且侧边栏展开。
         """
         results = self.O_E_EXPLORATION_LEVEL_NUMBER.detect_and_ocr(self.device.image)
@@ -625,9 +625,7 @@ class BaseExploration(GameUi, GeneralBattle, GeneralRoom, GeneralInvite, Replace
             box = np.array(r.box)
             named.append((level, (box[:, 0].mean() + roi_x, box[:, 1].mean() + roi_y)))
         if not named:
-            return [], []
-        # 侧边栏可见章节是连续的, 与相邻行章节序相差超过 2 的解析结果视为
-        # 误读丢弃(如 第七章 被重误读成 第十意 后会被错恢复成 第十章)
+            return []
         named.sort(key=lambda t: t[1][1])
         filtered = []
         prev_index = None
@@ -637,7 +635,16 @@ class BaseExploration(GameUi, GeneralBattle, GeneralRoom, GeneralInvite, Replace
                 continue
             filtered.append((level, pos))
             prev_index = index
-        named = filtered
+        return filtered
+
+    def _scan_sidebar(self) -> tuple[list, list]:
+        """扫描章节侧边栏。
+
+        返回 (带成就宝箱的章节行, 可见章节列表):
+        行为 (ExplorationLevel, (x, y)), 即章节名点击中心; 两列均按章节序升序。
+        要求调用前已截图且侧边栏展开。
+        """
+        named = self._scan_sidebar_named()
         if not named:
             return [], []
         matches = self.I_E_ACHIEVEMENT_CHEST.match_all(
@@ -1116,12 +1123,24 @@ class BaseExploration(GameUi, GeneralBattle, GeneralRoom, GeneralInvite, Replace
         logger.warning('[探索] 未能确认未知式神标记, 保守按未发现处理')
         return True
 
+    def _discover_locate_row(self, level: ExplorationLevel) -> Optional[tuple]:
+        """按章节名在当前视口定位章节行, 返回点击坐标或 None。
+
+        发现妖怪模式不要求成就宝箱在场(多数章节成就已领完), 故不能用
+        只认宝箱行的 _sweep_locate_row。
+        """
+        for lv, pos in self._scan_sidebar_named():
+            if lv == level:
+                return pos
+        return None
+
     def discover_monsters_run(self) -> None:
         """发现妖怪模式入口: 前 18 章逐章重复清图直到未知式神消失。
 
-        进出章节后侧边栏停留在原位, 复用清扫的滚动/定位/进入方法
-        重新找行; 清图复用刷怪 FSM(_sweep_clear_map, 走完地图即算一次
-        清图, boss 胜利与否不影响发现判定); 连败与体力预检沿用清扫阈值。
+        进出章节后侧边栏停留在原位, 复用清扫的滚动/进入方法重新找行;
+        定位走 _discover_locate_row 按章节名找行, 不要求成就宝箱在场。
+        清图复用刷怪 FSM(_sweep_clear_map, 走完地图即算一次清图, boss
+        胜利与否不影响发现判定); 连败与体力预检沿用清扫阈值。
         """
         logger.hr('发现妖怪模式', 2)
         difficulty = self._config.exploration_config.discover_difficulty
@@ -1163,7 +1182,7 @@ class BaseExploration(GameUi, GeneralBattle, GeneralRoom, GeneralInvite, Replace
                     if not self._sweep_scroll_to_level(level):
                         logger.warning(f'[探索] {level.value} 未能滚动到位, 跳过')
                         break
-                    pos = self._sweep_locate_row(level)
+                    pos = self._discover_locate_row(level)
                     if pos is None:
                         logger.warning(f'[探索] {level.value} 未能定位章节行, 跳过')
                         break
