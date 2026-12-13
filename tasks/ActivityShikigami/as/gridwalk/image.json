@@ -50,6 +50,36 @@
     "description": "走格子确认弹窗确定按钮"
   },
   {
+    "itemName": "gw_cancel",
+    "imageName": "gridwalk_gw_cancel.png",
+    "roiFront": "437,408,180,64",
+    "roiBack": "407,378,240,124",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "profile": "High",
+    "description": "走格子确认弹窗取消按钮"
+  },
+  {
+    "itemName": "gw_chest",
+    "imageName": "gridwalk_gw_chest.png",
+    "roiFront": "230,495,55,33",
+    "roiBack": "40,170,1220,430",
+    "method": "Template matching",
+    "threshold": 0.9,
+    "profile": "High",
+    "description": "走格子地图宝箱"
+  },
+  {
+    "itemName": "gw_raven",
+    "imageName": "gridwalk_gw_raven.png",
+    "roiFront": "402,306,40,24",
+    "roiBack": "40,170,1220,430",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "profile": "High",
+    "description": "走格子地图渡鸦"
+  },
+  {
     "itemName": "unlock_battle",
     "imageName": "gridwalk_unlock_battle.png",
     "roiFront": "884,609,30,30",

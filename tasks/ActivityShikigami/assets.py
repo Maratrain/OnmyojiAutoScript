@@ -291,6 +291,12 @@ class ActivityShikigamiAssets:
 	I_GW_TO_NEXT_FLOOR = RuleImage(roi_front=(433,270,409,198), roi_back=(402,220,470,270), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/as/gridwalk/gridwalk_gw_to_next_floor.png")
 	# 走格子确认弹窗确定按钮
 	I_GW_CONFIRM = RuleImage(roi_front=(665,408,180,68), roi_back=(547,368,340,140), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/as/gridwalk/gridwalk_gw_confirm.png")
+	# 走格子确认弹窗取消按钮
+	I_GW_CANCEL = RuleImage(roi_front=(437,408,180,64), roi_back=(407,378,240,124), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/as/gridwalk/gridwalk_gw_cancel.png")
+	# 走格子地图宝箱
+	I_GW_CHEST = RuleImage(roi_front=(230,495,55,33), roi_back=(40,170,1220,430), threshold=0.9, method="Template matching", file="./tasks/ActivityShikigami/as/gridwalk/gridwalk_gw_chest.png")
+	# 走格子地图渡鸦
+	I_GW_RAVEN = RuleImage(roi_front=(402,306,40,24), roi_back=(40,170,1220,430), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/as/gridwalk/gridwalk_gw_raven.png")
 	# 战斗已解锁
 	I_UNLOCK_BATTLE = RuleImage(roi_front=(884,609,30,30), roi_back=(844,568,100,100), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/as/gridwalk/gridwalk_unlock_battle.png")
 	# 战斗已锁定
