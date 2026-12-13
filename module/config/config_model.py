@@ -375,8 +375,9 @@ class ConfigModel(ConfigBase):
                 item["title"] = value["title"] if "title" in value else inflection.underscore(key)
                 if "description" in value:
                     item["description"] = value["description"]
-                item["default"] = value["default"]
-                item["value"] = jsons[key] if key in jsons else value["default"]
+                # default_factory 字段（如 dict 内部状态）的 schema 无 default 键，取 None 兜底
+                item["default"] = value.get("default")
+                item["value"] = jsons[key] if key in jsons else value.get("default")
                 item["type"] = value["type"] if "type" in value else "enum"
                 if '$ref' in value:  # list
                     enum_key = re.search(r"/([^/]+)$", value['$ref']).group(1)

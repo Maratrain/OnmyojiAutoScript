@@ -78,7 +78,9 @@ class AltAccountsConfig(ConfigBase):
     # 切回的主力角色名（需与本账号下已存在的角色名完全一致）
     login_back_character: str = Field(default='', description='alt_login_back_character_help')
     # 自动皮肤运行前的全局配置备份；正常结束或下次启动时恢复，避免异常退出污染用户设置
-    original_costume_config: dict[str, str] = Field(default_factory=dict)
+    # ui_hidden: 内部状态字段不进前端参数页；default_factory 字段的 schema 无 default 键，会令 /args 接口 KeyError
+    original_costume_config: dict[str, str] = Field(
+        default_factory=dict, json_schema_extra={'ui_hidden': True})
 
     hide_fields = dynamic_hide('original_costume_config')
 
