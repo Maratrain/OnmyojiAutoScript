@@ -12,6 +12,19 @@ from enum import Enum
 from tasks.Component.SwitchSoul.switch_soul_config import SwitchSoulConfig
 
 
+class DuelWeekday(str, Enum):
+    Monday = "星期一"
+    Tuesday = "星期二"
+    Wednesday = "星期三"
+    Thursday = "星期四"
+    Friday = "星期五"
+    Saturday = "星期六"
+    Sunday = "星期日"
+
+    def to_index(self) -> int:
+        return list(DuelWeekday).index(self)
+
+
 class DuelConfig(ConfigBase):
     # 是否切换阴阳师
     switch_enabled: bool = Field(default=True, description='是否切换阴阳师')
@@ -23,6 +36,12 @@ class DuelConfig(ConfigBase):
     limit_time: Time = Field(default=Time(minute=30), description='limit_time_help')
     # 目标分数
     target_score: int = Field(default=2000, description='target_score_help')
+    # 达到目标分数后，下次运行安排到下周指定时刻
+    score_next_week: bool = Field(default=False, description='score_next_week_help')
+    # 下周运行的星期
+    score_next_week_day: DuelWeekday = Field(default=DuelWeekday.Monday, description='score_next_week_day_help')
+    # 下周运行的时刻
+    score_next_week_time: Time = Field(default=Time(hour=9, minute=0), description='score_next_week_time_help')
     # 刷满荣誉就退出
     honor_full_exit: bool = Field(default=False, description='honor_full_exit_help')
     # 是否开启绿标

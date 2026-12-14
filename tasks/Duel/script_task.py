@@ -32,6 +32,7 @@ class ScriptTask(GameUi, GeneralBattle, SwitchSoul, DuelAssets, SwitchOnmyoji):
     pre_battle_lose_cnt = battle_lose_count
     is_celeb: bool = False  # 是否是名仕
     conf: Duel = None
+    score_reached: bool = False  # 本次运行是否因达到目标分数而退出
 
     def run(self):
         current_time = datetime.now().time()
@@ -39,6 +40,7 @@ class ScriptTask(GameUi, GeneralBattle, SwitchSoul, DuelAssets, SwitchOnmyoji):
             self.set_next_run(task='Duel', success=True, finish=False)
             raise TaskEnd('Duel')
         self.conf = self.config.duel
+        self.score_reached = False
         limit_time = self.conf.duel_config.limit_time
         self.limit_time: timedelta = timedelta(hours=limit_time.hour, minutes=limit_time.minute,
                                                seconds=limit_time.second)
@@ -54,8 +56,22 @@ class ScriptTask(GameUi, GeneralBattle, SwitchSoul, DuelAssets, SwitchOnmyoji):
             self.start_duel()
         logger.info('[斗技] 斗技结束')
         self.goto_page(page_main)
-        self.set_next_run(task='Duel', success=True, finish=True)
+        if self.score_reached and self.conf.duel_config.score_next_week:
+            self.set_next_run_score_next_week()
+        else:
+            self.set_next_run(task='Duel', success=True, finish=True)
         raise TaskEnd('Duel')
+
+    def set_next_run_score_next_week(self):
+        """达到目标分数后，把下次运行安排到下周配置的星期与时刻（精确时间，不叠加浮动/服务器刷新）"""
+        cfg = self.conf.duel_config
+        finished_at = datetime.now().replace(microsecond=0)
+        # 以「下周的星期一」为锚点，保证无论今天星期几，结果都落在下个自然周
+        next_monday = finished_at.date() + timedelta(days=7 - finished_at.weekday())
+        target_date = next_monday + timedelta(days=cfg.score_next_week_day.to_index())
+        target = datetime.combine(target_date, cfg.score_next_week_time)
+        self.set_next_run(task='Duel', server=False, target=target)
+        logger.info(f'[斗技] 已达到目标分数, 下次运行安排到 {target}')
 
     def prepare_duel(self):
         """斗技准备工作(切换御魂or阴阳师...), 最后回到斗技主界面"""
@@ -77,6 +93,7 @@ class ScriptTask(GameUi, GeneralBattle, SwitchSoul, DuelAssets, SwitchOnmyoji):
         # 当前分数跟目标分数比较, 判断分数是否已经满足条件
         if self.get_and_update_cur_score() >= self.conf.duel_config.target_score:
             logger.info('[斗技] 斗技已达到目标分数')
+            self.score_reached = True
             return False
         # 若不开启名仕战斗, 则到达名士直接退出
         if not self.conf.duel_celeb_config.celeb_battle and self.is_celeb:
