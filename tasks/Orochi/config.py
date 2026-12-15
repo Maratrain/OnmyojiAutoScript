@@ -1,9 +1,13 @@
 # This Python file uses the following encoding: utf-8
 # @author runhey
 # github https://github.com/runhey
-from pydantic import BaseModel, Field
+import re
+
+from pydantic import BaseModel, Field, field_validator
 from enum import Enum
 from datetime import datetime, time
+
+from module.config.multi_select import normalize_multi_select
 
 from tasks.Component.SwitchSoul.switch_soul_config import SwitchSoulConfig as BaseSwitchSoulConfig
 from tasks.Component.config_scheduler import Scheduler
@@ -47,6 +51,40 @@ class OrochiConfig(ConfigBase):
     soul_buff_enable: bool = Field(default=False, description='soul_buff_enable_help')
     # 是否御魂结束检测是否出现真蛇
     check_true_orochi_enable: bool = Field(default=False, description='check_true_orochi_enable_help')
+    # 是否启用自定义执行天数
+    custom_days_enable: bool = Field(default=False, description='custom_days_enable_help')
+    # 执行星期, 1=周一 到 7=周日, 逗号分隔多选
+    custom_days: str = Field(default='1,2,3,4,5,6,7', description='custom_days_help')
+
+    @field_validator('custom_days', mode='before')
+    @classmethod
+    def parse_custom_days(cls, value):
+        if value is None:
+            return '1,2,3,4,5,6,7'
+        weekdays = {'星期一': 1, '星期二': 2, '星期三': 3, '星期四': 4, '星期五': 5,
+                    '星期六': 6, '星期日': 7, '周一': 1, '周二': 2, '周三': 3,
+                    '周四': 4, '周五': 5, '周六': 6, '周日': 7}
+        days = set()
+        tokens = []
+        for token in normalize_multi_select(value):
+            tokens.extend(re.split(r'\s+', str(token).strip()))
+        for token in [t for t in tokens if t]:
+            if token in weekdays:
+                days.add(weekdays[token])
+            else:
+                try:
+                    day = int(str(token).strip())
+                except ValueError:
+                    raise ValueError(f'执行星期无法识别: {token}')
+                if not 1 <= day <= 7:
+                    raise ValueError('执行星期仅支持 1-7, 1=周一, 7=周日')
+                days.add(day)
+        return ','.join(str(day) for day in sorted(days))
+
+    @property
+    def custom_days_v(self) -> list[int]:
+        """已选星期编号列表, 1=周一 到 7=周日"""
+        return [int(token) for token in str(self.custom_days).split(',') if token]
 
 class SwitchSoulConfig(BaseSwitchSoulConfig):
     enable: bool = Field(default=False)

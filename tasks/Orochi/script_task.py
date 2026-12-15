@@ -87,11 +87,34 @@ class ScriptTask(GeneralBattle, GeneralInvite, GeneralBuff, GeneralRoom, GameUi,
         self.check_scrolls()
         # 下一次运行时间
         if success:
-            self.set_next_run('Orochi', finish=True, success=True)
+            if config.orochi_config.custom_days_enable:
+                self.set_next_run_custom_days()
+            else:
+                self.set_next_run('Orochi', finish=True, success=True)
         else:
             self.set_next_run('Orochi', finish=False, success=False)
 
         raise TaskEnd
+
+    def set_next_run_custom_days(self) -> None:
+        """启用自定义执行天数后, 把下次运行安排到最近的已选星期(精确时间, 不叠加服务器刷新)"""
+        cfg = self.config.orochi.orochi_config
+        # 编号 1=周一 到 7=周日, 转 weekday 索引 0-6
+        selected = {day - 1 for day in cfg.custom_days_v}
+        finished_at = datetime.now().replace(microsecond=0)
+        offset = next((d for d in range(1, 8) if (finished_at.weekday() + d) % 7 in selected), None)
+        if offset is None:
+            logger.warning('[御魂] 自定义执行天数未选择任何星期, 回退默认调度')
+            self.set_next_run('Orochi', finish=True, success=True)
+            return
+        configured_time = self.config.orochi.scheduler.server_update
+        # 与 Chess 一致: 未显式配置服务器刷新时, 保留本次结束时刻的运行节奏
+        run_time = (finished_at.time()
+                    if configured_time == time(hour=9, minute=0, second=0)
+                    else configured_time)
+        target = datetime.combine(finished_at.date() + timedelta(days=offset), run_time)
+        self.set_next_run(task='Orochi', server=False, target=target)
+        logger.info(f'[御魂] 自定义执行天数: 下次运行安排到 {target}')
 
     def switch_orochi_souls(self):
         # 御魂切换方式一
