@@ -12,8 +12,8 @@
   {
     "itemName": "to_battle_boss",
     "imageName": "as_to_battle_boss.png",
-    "roiFront": "1058,295,112,33",
-    "roiBack": "1026,251,193,125",
+    "roiFront": "968,221,35,137",
+    "roiBack": "938,191,100,205",
     "method": "Template matching",
     "threshold": 0.8,
     "profile": "High",
@@ -22,7 +22,7 @@
   {
     "itemName": "to_battle_ap",
     "imageName": "climb_to_battle_ap.png",
-    "roiFront": "205,397,42,141",
+    "roiFront": "205,393,40,139",
     "roiBack": "168,366,126,198",
     "method": "Template matching",
     "threshold": 0.8,

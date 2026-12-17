@@ -2,7 +2,7 @@
   {
     "itemName": "page_check_activity",
     "imageName": "page_check_activity.png",
-    "roiFront": "250,198,52,144",
+    "roiFront": "255,187,36,142",
     "roiBack": "225,165,110,210",
     "method": "Template matching",
     "threshold": 0.8,
