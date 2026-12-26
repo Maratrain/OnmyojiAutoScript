@@ -315,8 +315,11 @@ class Cooperation:
             item = getattr(config.model, key, None)
             settings_group = 'assistance_config' if task == 'MetaDemon' else 'invite_config'
             configured = getattr(getattr(item, settings_group, None), 'cooperation_script', '')
-            if task == 'DraftDuel' and (not configured or item.draft_duel_config.match_mode == '单人'):
-                # 协斗显式留空时，不因对方单向填写而被动接入协同。
+            if task != 'MetaDemon' and not configured:
+                # 协同脚本留空时，不因对方单向填写或旧唤醒而被动接入协同。
+                self.ack(task)
+                continue
+            if task == 'DraftDuel' and item.draft_duel_config.match_mode == '单人':
                 self.ack(task)
                 continue
             # Ignore obsolete requests when either side changed the pairing or disabled it.
@@ -417,19 +420,18 @@ class Cooperation:
 def prepare_task_cooperation(config, task):
     """Check and wake the partner as soon as the scheduler activates this task."""
     item = getattr(config.model, convert_to_underscore(task))
-    if task == 'DraftDuel' and (item.draft_duel_config.match_mode == '单人'
-                                or not item.invite_config.cooperation_script):
-        return
-    if task == 'MetaDemon' and (not meta_demon_assist_enabled(config)
-                                or not item.assistance_config.requires_cooperation):
-        return
     settings_group = 'assistance_config' if task == 'MetaDemon' else 'invite_config'
     runtime = getattr(config, 'cooperation_runtime', None)
     peer = getattr(getattr(item, settings_group, None), 'cooperation_script', '')
-    if not peer:
-        peer = (runtime.peers.get(task, '') if runtime is not None else '')
-        peer = peer or (runtime.accepted_peer(task) if runtime is not None else '')
-        peer = peer or (getattr(config, '_cooperation_peers', None) or {}).get(task, '')
+    if task == 'DraftDuel':
+        if item.draft_duel_config.match_mode == '单人' or not peer:
+            return
+    elif task == 'MetaDemon':
+        if not meta_demon_assist_enabled(config) or not item.assistance_config.requires_cooperation:
+            return
+    elif not peer:
+        # 协同脚本留空即关闭，不沿用数据库里的旧配对与唤醒
+        return
     if peer:
         if runtime is None:
             runtime = Cooperation(config.config_name)
