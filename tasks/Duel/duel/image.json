@@ -173,8 +173,8 @@
   {
     "itemName": "duel_honor",
     "imageName": "duel_duel_honor.png",
-    "roiFront": "211,636,20,20",
-    "roiBack": "180,601,217,98",
+    "roiFront": "186,633,20,20",
+    "roiBack": "175,631,242,47",
     "method": "Template matching",
     "threshold": 0.8,
     "description": "斗技荣誉图标"
@@ -189,6 +189,33 @@
     "description": "胜利分享"
   },
   {
+    "itemName": "ban_ensure",
+    "imageName": "duel_ban_ensure.png",
+    "roiFront": "1123,578,111,46",
+    "roiBack": "1123,578,111,46",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "description": "禁用确认按钮"
+  },
+  {
+    "itemName": "duel_celeb_honor",
+    "imageName": "duel_duel_celeb_honor.png",
+    "roiFront": "297,633,20,20",
+    "roiBack": "172,632,249,26",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "description": "名士荣誉图标"
+  },
+  {
+    "itemName": "duel_main_uesless_message",
+    "imageName": "duel_duel_main_uesless_message.png",
+    "roiFront": "526,224,222,56",
+    "roiBack": "521,219,232,66",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "description": "斗技入口附属消息页"
+  },
+  {
     "itemName": "white_dog",
     "imageName": "duel_white_dog.png",
     "roiFront": "388,327,70,62",
@@ -196,5 +223,14 @@
     "method": "Template matching",
     "threshold": 0.8,
     "description": "小白弹窗"
+  },
+  {
+    "itemName": "exit_waiting",
+    "imageName": "duel_exit_waiting.png",
+    "roiFront": "569,587,139,57",
+    "roiBack": "564,582,149,67",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "description": "取消匹配按键"
   }
 ]

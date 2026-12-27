@@ -1,7 +1,7 @@
 [
   {
     "itemName": "d_honor",
-    "roiFront": "233,644,131,31",
+    "roiFront": "233,643,131,31",
     "roiBack": "233,643,131,31",
     "mode": "DigitCounter",
     "method": "Default",
@@ -16,6 +16,69 @@
     "method": "Default",
     "keyword": "",
     "description": "分数"
+  },
+  {
+    "itemName": "d_name_5",
+    "roiFront": "78,97,113,32",
+    "roiBack": "78,97,113,32",
+    "mode": "Single",
+    "method": "Default",
+    "keyword": "",
+    "description": "式神名称5"
+  },
+  {
+    "itemName": "d_name_4",
+    "roiFront": "148,97,112,25",
+    "roiBack": "148,97,112,25",
+    "mode": "Single",
+    "method": "Default",
+    "keyword": "",
+    "description": "式神名称4"
+  },
+  {
+    "itemName": "d_name_3",
+    "roiFront": "220,97,112,25",
+    "roiBack": "220,97,112,25",
+    "mode": "Single",
+    "method": "Default",
+    "keyword": "",
+    "description": "式神名称3"
+  },
+  {
+    "itemName": "d_name_2",
+    "roiFront": "292,97,112,25",
+    "roiBack": "292,97,112,25",
+    "mode": "Single",
+    "method": "Default",
+    "keyword": "",
+    "description": "式神名称2"
+  },
+  {
+    "itemName": "d_name_1",
+    "roiFront": "364,97,112,25",
+    "roiBack": "364,97,112,25",
+    "mode": "Single",
+    "method": "Default",
+    "keyword": "",
+    "description": "式神名称1"
+  },
+  {
+    "itemName": "d_celeb_honor",
+    "roiFront": "173,633,227,20",
+    "roiBack": "173,633,227,20",
+    "mode": "DigitCounter",
+    "method": "Default",
+    "keyword": "",
+    "description": "名士荣誉数"
+  },
+  {
+    "itemName": "d_celeb",
+    "roiFront": "503,442,250,54",
+    "roiBack": "503,442,250,54",
+    "mode": "Single",
+    "method": "Default",
+    "keyword": "",
+    "description": "名士段位"
   },
   {
     "itemName": "d_celeb_star",

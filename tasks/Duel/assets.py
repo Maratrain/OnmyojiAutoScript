@@ -15,6 +15,16 @@ class DuelAssets:
 	C_D_BATTLE_DATA = RuleClick(roi_front=(584,279,100,100), roi_back=(584,279,100,100), name="d_battle_data")
 	# 点击第五手上式神位置，获得式神名称 
 	C_DUEL_CLICK_5 = RuleClick(roi_front=(105,23,52,47), roi_back=(105,23,52,47), name="duel_click_5")
+	# 点击第四手上式神位置
+	C_DUEL_CLICK_4 = RuleClick(roi_front=(178,23,52,47), roi_back=(178,23,52,47), name="duel_click_4")
+	# 点击第三手上式神位置
+	C_DUEL_CLICK_3 = RuleClick(roi_front=(251,23,52,47), roi_back=(251,23,52,47), name="duel_click_3")
+	# 点击第二手上式神位置
+	C_DUEL_CLICK_2 = RuleClick(roi_front=(324,23,52,47), roi_back=(324,23,52,47), name="duel_click_2")
+	# 点击第一手上式神位置
+	C_DUEL_CLICK_1 = RuleClick(roi_front=(397,23,52,47), roi_back=(397,23,52,47), name="duel_click_1")
+	# 选择禁用式神位置
+	C_SELECT_BAN = RuleClick(roi_front=(747,258,123,121), roi_back=(747,258,123,121), name="select_ban")
 
 
 	# Image Rule Assets
@@ -57,18 +67,40 @@ class DuelAssets:
 	# ban选界面 
 	I_D_CHECK_BAN = RuleImage(roi_front=(611,36,56,62), roi_back=(590,14,100,100), threshold=0.8, method="Template matching", file="./tasks/Duel/duel/duel_d_check_ban.png")
 	# 斗技荣誉图标 
-	I_DUEL_HONOR = RuleImage(roi_front=(211,636,20,20), roi_back=(180,601,217,98), threshold=0.8, method="Template matching", file="./tasks/Duel/duel/duel_duel_honor.png")
+	I_DUEL_HONOR = RuleImage(roi_front=(186,633,20,20), roi_back=(175,631,242,47), threshold=0.8, method="Template matching", file="./tasks/Duel/duel/duel_duel_honor.png")
 	# 胜利分享 
 	I_D_WIN_SHARE = RuleImage(roi_front=(1123,608,82,73), roi_back=(1123,608,82,73), threshold=0.8, method="Template matching", file="./tasks/Duel/duel/d_win_share.png")
+	# 禁用确认按钮
+	I_BAN_ENSURE = RuleImage(roi_front=(1123,578,111,46), roi_back=(1123,578,111,46), threshold=0.8, method="Template matching", file="./tasks/Duel/duel/duel_ban_ensure.png")
+	# 名士荣誉图标
+	I_DUEL_CELEB_HONOR = RuleImage(roi_front=(297,633,20,20), roi_back=(172,632,249,26), threshold=0.8, method="Template matching", file="./tasks/Duel/duel/duel_duel_celeb_honor.png")
+	# 斗技入口附属消息页
+	I_DUEL_MAIN_UESLESS_MESSAGE = RuleImage(roi_front=(526,224,222,56), roi_back=(521,219,232,66), threshold=0.8, method="Template matching", file="./tasks/Duel/duel/duel_duel_main_uesless_message.png")
 	# 小白弹窗 
 	I_WHITE_DOG = RuleImage(roi_front=(388,327,70,62), roi_back=(308,254,215,249), threshold=0.8, method="Template matching", file="./tasks/Duel/duel/duel_white_dog.png")
+	# 取消匹配按键
+	I_EXIT_WAITING = RuleImage(roi_front=(569,587,139,57), roi_back=(564,582,149,67), threshold=0.8, method="Template matching", file="./tasks/Duel/duel/duel_exit_waiting.png")
 
 
 	# Ocr Rule Assets
 	# 荣誉 
-	O_D_HONOR = RuleOcr(roi=(233,644,131,31), area=(233,643,131,31), mode="DigitCounter", method="Default", keyword="", name="d_honor")
+	O_D_HONOR = RuleOcr(roi=(233,643,131,31), area=(233,643,131,31), mode="DigitCounter", method="Default", keyword="", name="d_honor")
 	# 分数 
 	O_D_SCORE = RuleOcr(roi=(604,484,108,28), area=(604,484,108,28), mode="DigitCounter", method="Default", keyword="", name="d_score")
+	# 式神名称5
+	O_D_NAME_5 = RuleOcr(roi=(78,97,113,32), area=(78,97,113,32), mode="Single", method="Default", keyword="", name="d_name_5")
+	# 式神名称4
+	O_D_NAME_4 = RuleOcr(roi=(148,97,112,25), area=(148,97,112,25), mode="Single", method="Default", keyword="", name="d_name_4")
+	# 式神名称3
+	O_D_NAME_3 = RuleOcr(roi=(220,97,112,25), area=(220,97,112,25), mode="Single", method="Default", keyword="", name="d_name_3")
+	# 式神名称2
+	O_D_NAME_2 = RuleOcr(roi=(292,97,112,25), area=(292,97,112,25), mode="Single", method="Default", keyword="", name="d_name_2")
+	# 式神名称1
+	O_D_NAME_1 = RuleOcr(roi=(364,97,112,25), area=(364,97,112,25), mode="Single", method="Default", keyword="", name="d_name_1")
+	# 名士荣誉数
+	O_D_CELEB_HONOR = RuleOcr(roi=(173,633,227,20), area=(173,633,227,20), mode="DigitCounter", method="Default", keyword="", name="d_celeb_honor")
+	# 名士段位
+	O_D_CELEB = RuleOcr(roi=(503,442,250,54), area=(503,442,250,54), mode="Single", method="Default", keyword="", name="d_celeb")
 	# 名士星星数 
 	O_D_CELEB_STAR = RuleOcr(roi=(625,454,77,37), area=(625,454,77,37), mode="Digit", method="Default", keyword="", name="d_celeb_star")
 	# 被办式神名称 
