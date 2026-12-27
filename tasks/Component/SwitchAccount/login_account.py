@@ -21,6 +21,40 @@ class LoginAccount(BaseTask, SwitchAccountAssets):
         ocrRes = self.O_SA_LOGIN_FORM_SVR_NAME.ocr(self.device.image)
         return ocrRes
 
+    def _open_select_svr(self) -> bool:
+        """打开选择服务器界面，避免新账号刚登录时「切换」按钮短暂无响应导致连点超次"""
+        for attempt in range(4):
+            self.screenshot()
+            if self.appear_then_click(self.I_SA_NEW_SVR_CANCEL, interval=1):
+                time.sleep(0.5)
+                continue
+            if self._is_region_select_page():
+                return True
+            self.click(self.C_SA_LOGIN_FORM_SWITCH_SVR_BTN, interval=1.5)
+            deadline = time.monotonic() + 3.0
+            while time.monotonic() < deadline:
+                self.screenshot()
+                if self.appear_then_click(self.I_SA_NEW_SVR_CANCEL, interval=1):
+                    time.sleep(0.5)
+                    continue
+                if self._is_region_select_page():
+                    return True
+                time.sleep(0.4)
+            logger.warning("[切换账号] 打开选择服务器界面失败 (第 %d/4 次尝试)", attempt + 1)
+            # 若仍未响应，通过用户中心开关刷新一次登录界面
+            if attempt == 1:
+                self.click(self.C_SA_LOGIN_FORM_USER_CENTER, interval=1.5)
+                if self.wait_until_appear(self.I_SA_SWITCH_ACCOUNT_BTN, wait_time=3):
+                    self.ui_click_until_disappear(
+                        self.C_SA_LOGIN_FORM_USER_CENTER_CLOSE_BTN,
+                        interval=1,
+                        stop=self.I_SA_SWITCH_ACCOUNT_BTN,
+                    )
+                    time.sleep(1.5)
+            else:
+                time.sleep(1.5)
+        return False
+
     def _is_region_select_page(self) -> bool:
         """2026-10 新版「选择区域」界面：区域页签 + 角色卡片网格"""
         return self.ocr_appear(self.O_SA_CHECK_SELECT_REGION) or self.ocr_appear(self.O_SA_CHECK_SELECT_SVR)
@@ -118,7 +152,9 @@ class LoginAccount(BaseTask, SwitchAccountAssets):
         self.O_SA_LOGIN_FORM_SVR_NAME.keyword = svrName
         if self.ocr_appear(self.O_SA_LOGIN_FORM_SVR_NAME):
             return True
-        self.ui_click(self.C_SA_LOGIN_FORM_SWITCH_SVR_BTN, self.I_SA_CHECK_SELECT_SVR_1, 1.5)
+        if not self._open_select_svr():
+            logger.warning("[切换账号] 无法打开选择服务器界面")
+            return False
         # 展开底部角色列表,显示角色所属服务器
         self.screenshot()
         if self.appear(self.I_SA_CHECK_SELECT_SVR_1) and (not self.appear(self.I_SA_CHECK_SELECT_SVR_2)):
@@ -129,6 +165,8 @@ class LoginAccount(BaseTask, SwitchAccountAssets):
         lastSvrList: tuple = ()
         while 1:
             self.screenshot()
+            if self.appear_then_click(self.I_SA_NEW_SVR_CANCEL, interval=1):
+                continue
             self.device.image = threshold_bgr_to_inverted_rgb(self.device.image, threshold=100)
 
             ocrRes = self.O_SA_SELECT_SVR_SVR_LIST.detect_and_ocr(self.device.image)
@@ -171,8 +209,9 @@ class LoginAccount(BaseTask, SwitchAccountAssets):
         @rtype:
         """
         logger.info("[切换账号] 开始切换角色")
-        # 改成对比是否出现 已有角色 
-        self.ui_click(self.C_SA_LOGIN_FORM_SWITCH_SVR_BTN, self.O_SA_CHECK_SELECT_SVR)
+        if not self._open_select_svr():
+            logger.warning("[切换账号] 无法打开选择服务器界面")
+            return False
         # 2026-10 新版「选择区域」界面：卡片网格上直接按角色名选择（角色名在卡片下方，点击向上偏移）
         if self._is_region_select_page():
             return self._region_select_and_enter(characterName, -55)
@@ -189,6 +228,8 @@ class LoginAccount(BaseTask, SwitchAccountAssets):
         lastCharacterNameList = []
         while 1:
             self.screenshot()
+            if self.appear_then_click(self.I_SA_NEW_SVR_CANCEL, interval=1):
+                continue
             ocrRes = self.O_SA_SELECT_SVR_CHARACTER_LIST.detect_and_ocr(self.device.image)
             # 去除角色等级数字
             characterNameList = [ocrResItem.ocr_text.lstrip('1234567890 ([<>])【】（）《》') for ocrResItem in ocrRes]
@@ -341,6 +382,8 @@ class LoginAccount(BaseTask, SwitchAccountAssets):
             if self.appear(self.I_SA_LOGIN_FORM_APPLE):
                 btn = self.I_SA_LOGIN_FORM_ANDROID if accountInfo.apple_or_android else self.I_SA_LOGIN_FORM_APPLE
                 self.ui_click_until_disappear(btn)
+                # 刚切换新账号后等待登录界面完成刷新再点「切换」
+                time.sleep(2.5)
                 isAccountLogon = True
                 continue
             # 处于选择账号界面
