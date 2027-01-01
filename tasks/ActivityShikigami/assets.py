@@ -115,6 +115,14 @@ class ActivityShikigamiAssets:
 	C_CL_SELECT_HARD = RuleClick(roi_front=(1136,389,71,63), roi_back=(1136,389,71,63), name="cl_select_hard")
 	#
 	C_RANDOM_CLOSE_AUTOFIGHT = RuleClick(roi_front=(1204,88,76,449), roi_back=(1204,88,76,449), name="random_close_autofight")
+	# 趣味问答第一个选项
+	C_QUIZ_OPTION_1 = RuleClick(roi_front=(336,294,388,62), roi_back=(336,294,388,62), name="quiz_option_1")
+	# 趣味问答第二个选项
+	C_QUIZ_OPTION_2 = RuleClick(roi_front=(336,416,388,62), roi_back=(336,416,388,62), name="quiz_option_2")
+	# 趣味问答确认答案按钮
+	C_QUIZ_CONFIRM = RuleClick(roi_front=(445,540,210,48), roi_back=(445,540,210,48), name="quiz_confirm")
+	# 评审挑战返回按钮
+	C_REVIEW_BACK = RuleClick(roi_front=(20,22,48,44), roi_back=(20,22,48,44), name="review_back")
 
 
 	# Image Rule Assets
@@ -156,6 +164,32 @@ class ActivityShikigamiAssets:
 	I_BOSS_UNLOCK = RuleImage(roi_front=(907,649,24,23), roi_back=(752,625,313,92), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/as/climb/climb_boss_unlock.png")
 	# 通用界面1前往爬塔主页面按钮
 	I_GENERAL_1_TO_CLIMB = RuleImage(roi_front=(17,152,218,31), roi_back=(0,141,313,92), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/as/climb/image_general_1_to_climb.png")
+	# 门票页绘制按钮
+	I_PASS_DRAW = RuleImage(roi_front=(1146,617,62,40), roi_back=(1080,530,192,190), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/as/climb/climb_pass_draw.png")
+	# 门票页答题按钮
+	I_PASS_QUIZ = RuleImage(roi_front=(1146,617,62,40), roi_back=(1080,530,192,190), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/as/climb/climb_pass_quiz.png")
+	# 绘制符文标题
+	I_DRAW_TITLE = RuleImage(roi_front=(556,42,246,54), roi_back=(520,15,330,110), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/as/climb/climb_draw_title.png")
+	# 绘制符文完成按钮
+	I_DRAW_FINISH = RuleImage(roi_front=(1040,590,92,44), roi_back=(1010,560,150,110), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/as/climb/climb_draw_finish.png")
+	# 小游戏结算完美达成标题
+	I_DONE_TITLE = RuleImage(roi_front=(884,124,328,92), roi_back=(850,95,400,140), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/as/climb/climb_done_title.png")
+	# 绘制答题页红叉关闭
+	I_MG_CLOSE = RuleImage(roi_front=(1171,35,40,32), roi_back=(1155,25,60,55), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/as/climb/climb_mg_close.png")
+	# 小游戏结算页红叉关闭
+	I_DONE_CLOSE = RuleImage(roi_front=(1195,34,40,32), roi_back=(1185,25,60,55), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/as/climb/climb_done_close.png")
+	# 绘制动画跳过按钮
+	I_ANIM_SKIP = RuleImage(roi_front=(1144,36,80,30), roi_back=(1120,20,120,60), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/as/climb/climb_anim_skip.png")
+	# 趣味问答标题
+	I_QUIZ_TITLE = RuleImage(roi_front=(435,72,230,60), roi_back=(410,50,280,90), threshold=0.8, method="Masked template matching", file="./tasks/ActivityShikigami/as/climb/climb_quiz_title.png")
+	# 趣味问答答错气泡
+	I_QUIZ_WRONG = RuleImage(roi_front=(890,190,220,70), roi_back=(860,165,290,120), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/as/climb/climb_quiz_wrong.png")
+	# 趣味问答选错选项红叉
+	I_QUIZ_OPTION_WRONG = RuleImage(roi_front=(690,300,62,48), roi_back=(650,270,140,240), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/as/climb/climb_quiz_option_wrong.png")
+	# 评审挑战标题
+	I_REVIEW_TITLE = RuleImage(roi_front=(920,66,232,58), roi_back=(870,30,340,110), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/as/climb/climb_review_title.png")
+	# 评审挑战挑战按钮
+	I_REVIEW_FIRE = RuleImage(roi_front=(1120,575,110,108), roi_back=(1080,530,180,170), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/as/climb/climb_review_fire.png")
 
 
 	# Ocr Rule Assets

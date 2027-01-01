@@ -92,6 +92,13 @@ class BaseAct(GameUi, GeneralBattle, SwitchSoul, ActivitySharedMixin, ActivitySh
     def _exit_matcher(self):
         if self.current_action_type == 'fakegod':
             return self.I_FG_ACT_FIRE
+        if self.current_action_type == 'pass':
+            # 新版门票页主按钮在战斗/绘制/答题间切换, 任一出现即视为已回到门票页。
+            return lambda: (
+                self.appear(self.I_AS_PASS_FIRE)
+                or self.appear(self.I_PASS_DRAW)
+                or self.appear(self.I_PASS_QUIZ)
+            )
         if self.current_action_type in ('ap', 'pass', 'ap100', 'boss'):
             return self._climb_fire_rule(self.current_action_type)
         return None

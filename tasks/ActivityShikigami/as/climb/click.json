@@ -19,5 +19,33 @@
     "roiBack": "1204,88,76,449",
     "profile": "Default",
     "description": ""
+  },
+  {
+    "itemName": "quiz_option_1",
+    "roiFront": "336,294,388,62",
+    "roiBack": "336,294,388,62",
+    "profile": "Default",
+    "description": "趣味问答第一个选项"
+  },
+  {
+    "itemName": "quiz_option_2",
+    "roiFront": "336,416,388,62",
+    "roiBack": "336,416,388,62",
+    "profile": "Default",
+    "description": "趣味问答第二个选项"
+  },
+  {
+    "itemName": "quiz_confirm",
+    "roiFront": "445,540,210,48",
+    "roiBack": "445,540,210,48",
+    "profile": "Default",
+    "description": "趣味问答确认答案按钮"
+  },
+  {
+    "itemName": "review_back",
+    "roiFront": "20,22,48,44",
+    "roiBack": "20,22,48,44",
+    "profile": "Default",
+    "description": "评审挑战返回按钮"
   }
 ]

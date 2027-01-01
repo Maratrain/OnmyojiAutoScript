@@ -188,5 +188,135 @@
     "threshold": 0.8,
     "profile": "High",
     "description": "通用界面1前往爬塔主页面按钮"
+  },
+  {
+    "itemName": "pass_draw",
+    "imageName": "climb_pass_draw.png",
+    "roiFront": "1146,617,62,40",
+    "roiBack": "1080,530,192,190",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "profile": "High",
+    "description": "门票页绘制按钮"
+  },
+  {
+    "itemName": "pass_quiz",
+    "imageName": "climb_pass_quiz.png",
+    "roiFront": "1146,617,62,40",
+    "roiBack": "1080,530,192,190",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "profile": "High",
+    "description": "门票页答题按钮"
+  },
+  {
+    "itemName": "draw_title",
+    "imageName": "climb_draw_title.png",
+    "roiFront": "556,42,246,54",
+    "roiBack": "520,15,330,110",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "profile": "High",
+    "description": "绘制符文标题"
+  },
+  {
+    "itemName": "draw_finish",
+    "imageName": "climb_draw_finish.png",
+    "roiFront": "1040,590,92,44",
+    "roiBack": "1010,560,150,110",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "profile": "High",
+    "description": "绘制符文完成按钮"
+  },
+  {
+    "itemName": "done_title",
+    "imageName": "climb_done_title.png",
+    "roiFront": "884,124,328,92",
+    "roiBack": "850,95,400,140",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "profile": "High",
+    "description": "小游戏结算完美达成标题"
+  },
+  {
+    "itemName": "mg_close",
+    "imageName": "climb_mg_close.png",
+    "roiFront": "1171,35,40,32",
+    "roiBack": "1155,25,60,55",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "profile": "High",
+    "description": "绘制答题页红叉关闭"
+  },
+  {
+    "itemName": "done_close",
+    "imageName": "climb_done_close.png",
+    "roiFront": "1195,34,40,32",
+    "roiBack": "1185,25,60,55",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "profile": "High",
+    "description": "小游戏结算页红叉关闭"
+  },
+  {
+    "itemName": "anim_skip",
+    "imageName": "climb_anim_skip.png",
+    "roiFront": "1144,36,80,30",
+    "roiBack": "1120,20,120,60",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "profile": "High",
+    "description": "绘制动画跳过按钮"
+  },
+  {
+    "itemName": "quiz_title",
+    "imageName": "climb_quiz_title.png",
+    "roiFront": "435,72,230,60",
+    "roiBack": "410,50,280,90",
+    "method": "Masked template matching",
+    "threshold": 0.8,
+    "profile": "High",
+    "description": "趣味问答标题"
+  },
+  {
+    "itemName": "quiz_wrong",
+    "imageName": "climb_quiz_wrong.png",
+    "roiFront": "890,190,220,70",
+    "roiBack": "860,165,290,120",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "profile": "High",
+    "description": "趣味问答答错气泡"
+  },
+  {
+    "itemName": "quiz_option_wrong",
+    "imageName": "climb_quiz_option_wrong.png",
+    "roiFront": "690,300,62,48",
+    "roiBack": "650,270,140,240",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "profile": "High",
+    "description": "趣味问答选错选项红叉"
+  },
+  {
+    "itemName": "review_title",
+    "imageName": "climb_review_title.png",
+    "roiFront": "920,66,232,58",
+    "roiBack": "870,30,340,110",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "profile": "High",
+    "description": "评审挑战标题"
+  },
+  {
+    "itemName": "review_fire",
+    "imageName": "climb_review_fire.png",
+    "roiFront": "1120,575,110,108",
+    "roiBack": "1080,530,180,170",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "profile": "High",
+    "description": "评审挑战挑战按钮"
   }
 ]
