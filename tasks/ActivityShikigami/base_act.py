@@ -3,12 +3,13 @@ from tasks.GameUi.assets import GameUiAssets
 
 from collections.abc import Callable
 from datetime import datetime
+import time
 
 from cached_property import cached_property
 
 from module.atom.image import RuleImage
 from module.base.protect import random_sleep
-from module.exception import TaskEnd
+from module.exception import GameStuckError, TaskEnd
 from module.logger import logger
 from tasks.ActivityShikigami.assets import ActivityShikigamiAssets
 from tasks.ActivityShikigami.config import ActivityShikigami, BATTLE_TYPES
@@ -17,6 +18,7 @@ from tasks.Component.GeneralBattle.config_general_battle import GeneralBattleCon
 from tasks.Component.GeneralBattle.general_battle import BattleAction, BattleContext, GeneralBattle
 from tasks.Component.SwitchSoul.switch_soul import SwitchSoul
 from tasks.GameUi.game_ui import GameUi
+from tasks.GlobalGame.assets import GlobalGameAssets
 import tasks.ActivityShikigami.page as pages
 
 
@@ -93,6 +95,54 @@ class BaseAct(GameUi, GeneralBattle, SwitchSoul, ActivitySharedMixin, ActivitySh
         if self.current_action_type in ('ap', 'pass', 'ap100', 'boss'):
             return self._climb_fire_rule(self.current_action_type)
         return None
+
+    # 页面识别失败超过该秒数开始点空白关闭浮层
+    UNKNOWN_PAGE_BLANK_AFTER = 5
+    # 页面识别失败总上限, 超过则主动抛卡死走保存现场+重启
+    UNKNOWN_PAGE_GIVE_UP_AFTER = 45
+
+    def close_chat_window(self) -> bool:
+        """聊天频道面板展开时点击右上空白区关闭。
+
+        面板只占屏幕左侧约一半, blank_close 落点 (950,130) 在面板外;
+        通用战斗等待期 hook 与任务主循环共用本方法。
+        """
+        if not self.appear(self.I_CHAT_CHANNEL_TAG):
+            return False
+        logger.info('[活动] 检测到聊天频道面板展开, 点击空白区关闭')
+        self.click(GlobalGameAssets.C_BLANK_CLOSE, interval=1)
+        self.device.click_record_clear()
+        time.sleep(0.5)
+        return True
+
+    def handle_unknown_page_fallback(self) -> bool:
+        """页面识别失败时的兜底: 先收聊天面板, 超时点空白, 总超时抛卡死重启。
+
+        Returns:
+            bool: True 表示本轮已执行处理动作, 调用方应跳过本轮剩余检测重新识别。
+        """
+        now = time.monotonic()
+        if getattr(self, '_unknown_page_since', None) is None:
+            self._unknown_page_since = now
+            return False
+        elapsed = now - self._unknown_page_since
+        if elapsed >= self.UNKNOWN_PAGE_GIVE_UP_AFTER:
+            raise GameStuckError(
+                f'Page not recognized for {elapsed:.0f}s, blank fallback ineffective'
+            )
+        if self.close_chat_window():
+            return True
+        if elapsed >= self.UNKNOWN_PAGE_BLANK_AFTER:
+            logger.info(
+                f'[活动] 页面识别失败已 {elapsed:.0f} 秒, 点击空白区尝试关闭浮层'
+            )
+            self.click(GlobalGameAssets.C_BLANK_CLOSE, interval=3)
+            return True
+        return False
+
+    def clear_unknown_page_state(self):
+        """页面识别恢复后清空失败计时。"""
+        self._unknown_page_since = None
 
     def _handle_result(self, context: BattleContext, config: GeneralBattleConfig) -> BattleAction:
         if self.current_action_type == 'boss':

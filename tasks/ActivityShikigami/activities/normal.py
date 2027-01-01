@@ -97,6 +97,8 @@ class NormalClimbAct:
             ):
                 continue
             current_page = self.get_current_page()
+            if current_page is not None:
+                self.clear_unknown_page_state()
             if current_page == destination:
                 # 五倍卷只支持普通体力战斗，门票等分支不读取也不切换。
                 if action_type == 'ap':
@@ -127,6 +129,9 @@ class NormalClimbAct:
                 self.click(self._battle_settlement_click(), interval=1.5)
                 continue
             if current_page is None:
+                # 聊天面板等浮层盖住左上角页面标志时识别失败, 先收面板再走超时兜底
+                if self.handle_unknown_page_fallback():
+                    continue
                 time.sleep(0.5)
                 continue
             self.goto_page(destination)

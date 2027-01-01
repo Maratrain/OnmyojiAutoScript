@@ -346,6 +346,9 @@ class ActivityShikigamiAssets:
 	I_ACTIVITY_SKIP_ENSURE = RuleImage(roi_front=(719,446,120,30), roi_back=(679,417,192,85), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/as/navigation/page_activity_skip_ensure.png")
 	# 通用返回按钮1：左上角圆框返回箭头
 	I_UI_BACK_GENERAL_1 = RuleImage(roi_front=(17,17,47,42), roi_back=(0,0,76,76), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/as/navigation/ui_ui_back_general_1.png")
+	# 聊天频道面板"系统"标签(金色选中态底板, 面板展开时遮挡左上角页面标志;
+	# 2027-01-01 七张现场同帧 1.0、12-27 小号现场 0.971, 102 张异页负样本最高 0.431)
+	I_CHAT_CHANNEL_TAG = RuleImage(roi_front=(9,50,77,52), roi_back=(0,40,200,120), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/as/navigation/chat_channel_tag_system.png")
 
 
 	# Scatter Rule Assets
