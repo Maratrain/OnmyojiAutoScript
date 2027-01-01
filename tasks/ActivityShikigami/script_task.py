@@ -32,7 +32,10 @@ class ScriptTask(ExplorationAct, RichManAct, NormalClimbAct, FakeGodAct, GridWal
             if item.startswith('climb:'):
                 climb_type = item.split(':', 1)[1]
                 if climb_type in ('pass', 'hard'):
-                    self._run_climb_type('pass', pass_mode=climb_type)
+                    # climb:pass 按简单/困难各自次数配置跑, climb:hard 只跑困难
+                    self._run_climb_type(
+                        'pass', pass_mode=climb_type if climb_type == 'hard' else None
+                    )
                 else:
                     self._run_climb_type(climb_type)
                 continue

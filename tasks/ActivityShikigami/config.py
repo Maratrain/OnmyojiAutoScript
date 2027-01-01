@@ -102,7 +102,7 @@ ACTIVITY_RUN_SEQUENCE_ALIASES = {
     'rich_man': 'rich_man', 'richman': 'rich_man', '大富翁': 'rich_man',
     'fakegod': 'fakegod', '伪神': 'fakegod',
     'gridwalk': 'gridwalk', '走格子': 'gridwalk',
-    'pass': 'pass', 'easy': 'pass', 'hard': 'hard',
+    'pass': 'pass', 'easy': 'pass', 'hard': 'hard', '门票': 'pass', '困难': 'hard',
     'ap': 'ap', '体力': 'ap', 'ap100': 'ap100', '百体': 'ap100',
     'boss': 'boss', '首领': 'boss',
 }
