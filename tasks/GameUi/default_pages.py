@@ -103,13 +103,36 @@ def _iter_action_rule_images(action):
 RIGHT_COLUMN_REGION = (1160, 0, 120, 575)
 
 
+def _roi_inside(roi, region) -> bool:
+    """判断 roi 是否完全落在 region 内。"""
+
+    x, y, w, h = roi
+    rx, ry, rw, rh = region
+    return x >= rx and y >= ry and x + w <= rx + rw and y + h <= ry + rh
+
+
+def _roi_overlap_ratio(roi, region) -> float:
+    """计算 roi 与 region 的重叠面积占 roi 自身面积的比例。"""
+
+    x, y, w, h = roi
+    rx, ry, rw, rh = region
+    ox = max(0, min(x + w, rx + rw) - max(x, rx))
+    oy = max(0, min(y + h, ry + rh) - max(y, ry))
+    area = max(w, 0) * max(h, 0)
+    if area <= 0:
+        return 0.0
+    return (ox * oy) / area
+
+
 def _action_targets_right_column(action) -> bool:
     """判断跳转动作的入口是否位于庭院右侧竖栏(固定 UI, 不随镜头平移)。"""
 
     for rule in _iter_action_rule_images(action):
-        x, y, w, h = rule.roi_back
-        rx, ry, rw, rh = RIGHT_COLUMN_REGION
-        if x >= rx and x + w <= rx + rw and y >= ry and y + h <= ry + rh:
+        # 入口设计位置(roi_front)落在右栏内, 或搜索带主体(>=半数面积)落在右栏内均视为固定 UI;
+        # 右栏入口的搜索带常整体向左放宽(如活动入口 back=(1140,420,120,120) 左越界 20px),
+        # 不能要求搜索带完全包含于右栏, 否则误判为场景入口而多余地重置镜头
+        if _roi_inside(rule.roi_front, RIGHT_COLUMN_REGION) or \
+                _roi_overlap_ratio(rule.roi_back, RIGHT_COLUMN_REGION) >= 0.5:
             return True
     return False
 

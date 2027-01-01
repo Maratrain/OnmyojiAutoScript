@@ -337,7 +337,7 @@ class ActivityShikigamiAssets:
 	# 首领界面标志
 	I_PAGE_CHECK_BATTLE_BOSS = RuleImage(roi_front=(151,18,129,46), roi_back=(141,0,151,85), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/as/navigation/page_check_battle_boss.png")
 	# 庭院进入当前活动
-	I_MAIN_GOTO_ACTIVITY = RuleImage(roi_front=(1172,452,58,58), roi_back=(1140,420,120,120), threshold=0.75, method="Template matching", file="./tasks/ActivityShikigami/as/navigation/page_main_goto_activity.png")
+	I_MAIN_GOTO_ACTIVITY = RuleImage(roi_front=(1172,213,58,58), roi_back=(1150,180,120,380), threshold=0.75, method="Template matching", file="./tasks/ActivityShikigami/as/navigation/page_main_goto_activity.png")
 	# 活动剧情跳过按钮
 	I_ACTIVITY_SKIP = RuleImage(roi_front=(1159,37,51,22), roi_back=(1141,27,86,43), threshold=0.8, method="Template matching", file="./tasks/ActivityShikigami/as/navigation/page_activity_skip.png")
 	# 活动弹窗右上角关闭叉号

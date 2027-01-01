@@ -82,8 +82,8 @@
   {
     "itemName": "main_goto_activity",
     "imageName": "page_main_goto_activity.png",
-    "roiFront": "1172,452,58,58",
-    "roiBack": "1140,420,120,120",
+    "roiFront": "1172,213,58,58",
+    "roiBack": "1150,180,120,380",
     "method": "Template matching",
     "threshold": 0.75,
     "profile": "High",
