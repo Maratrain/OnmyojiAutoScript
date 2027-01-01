@@ -70,6 +70,11 @@ class GeneralBattleAssets:
 	C_REWARD_2 = RuleClick(roi_front=(25,134,224,472), roi_back=(25,134,224,472), name="reward_2")
 	# description
 	C_REWARD_3 = RuleClick(roi_front=(1092,156,168,437), roi_back=(1092,156,168,437), name="reward_3")
+	# 顶部整条横幅带(聊天跑马灯/资源栏, 转场期误点会展开聊天频道面板遮挡左上角页面标志)
+	C_END_TOP_BANNER = RuleClick(roi_front=(0,0,1280,107), roi_back=(0,0,1280,107), name="end_top_banner")
+	# 底部整条按钮带(y>=600, 各活动准备页的阵容/五倍/自动/挑战/门票选择都在此带,
+	# 结算奖励页转场期的补发点击会命中下一页底部交互行, 误开阵容弹窗或误切开关)
+	C_END_BOTTOM_BAR = RuleClick(roi_front=(0,600,1280,120), roi_back=(0,600,1280,120), name="end_bottom_bar")
 	# 右上角的聊天信息
 	C_END_MESSAGE_RIGHT_TOP = RuleClick(roi_front=(848,0,399,46), roi_back=(849,0,397,45), name="end_message_right_top")
 	# 左上角组队功能图标条(返回/好友/聊天/升级/菜单, 组队战斗结算奖励页同样保留), 误点好友会打开好友界面挡住结算流程
