@@ -3,6 +3,7 @@ from tasks.ActivityShikigami.assets import ActivityShikigamiAssets as GameUiAsse
 
 from datetime import datetime
 import random
+import re
 import time
 
 import cv2
@@ -22,6 +23,8 @@ class NormalClimbAct:
     """体力、门票、首领和百体四种爬塔战斗。"""
 
     CLIMB_OCR_REDIRECT_AFTER_CORRECTIONS = 5
+    # 门票页剩余数 OCR 硬上限: 门票最多四位(体力门票/大额囤票), 超过四位必为误识别。
+    PASS_OCR_MAX_DIGITS = 4
     # 新版门票页(绮想之夜)小游戏从进入到返回门票页的总时限。
     PASS_SIDE_GAME_TIMEOUT = 60
     # 绘制符文页画布内仅含虚线图案的安全区域(全屏坐标 x0, y0, x1, y1), 避开标题/提示/按钮。
@@ -82,6 +85,63 @@ class NormalClimbAct:
 
         self._run_climb_branch(action_type)
 
+    def _ocr_climb_count_strict(self, rule, name: str, counter: bool = False) -> int:
+        """
+        爬塔次数类资源通用严格 OCR, 按 name 取对应基准。
+
+        全局 Digit.after_process 会把 QL/B/? 等杂字符映射或过滤成数字,
+        低置信度兜底又放行含数字的脏结果, 于是 98 可能被读成 398。
+        这里直接取原始识别文本中唯一一段连续数字(容忍 K97/·3 这类噪声),
+        位数不超过硬上限, 有基准时还要求数值/位数不超过上一轮(只减不增)。
+        counter=True 时按 DigitCounter 的 "已用/总数" 取剩余项。
+        校验失败时采用上一轮减本次消耗, 交给现有修正链正常记账。
+        """
+        previous = self.climb_consumable_count[name]
+        pending = self.climb_pending_consumption[name]
+        expected = max(previous - pending, 0) if previous >= 0 else 0
+
+        image = rule.crop(self.device.image, rule.roi)
+        image = rule.pre_process(image)
+        result, score = rule.model.ocr_single_line(image)
+
+        raw = str(result).strip()
+        segments = re.findall(r'[0-9]+', raw)
+        # 进入时无基准可交叉验证, 用宽松阈值接住低置信度的噪声数字;
+        # 有基准时用正常阈值, 避免把脏结果当作可信计数。
+        threshold = rule.min_score if previous < 0 else rule.score
+
+        if counter:
+            valid = (
+                score >= threshold
+                and len(segments) == 2
+                and len(segments[0]) <= self.PASS_OCR_MAX_DIGITS
+                and len(segments[1]) <= self.PASS_OCR_MAX_DIGITS
+                and 0 <= int(segments[0]) <= int(segments[1])
+            )
+            parsed = int(segments[1]) - int(segments[0]) if valid else 0
+        else:
+            valid = (
+                score >= threshold
+                and len(segments) == 1
+                and 0 < len(segments[0]) <= self.PASS_OCR_MAX_DIGITS
+            )
+            parsed = int(segments[0]) if valid else 0
+            if valid and len(segments[0]) > 1 and parsed == 0:
+                # 全零多位数(如 "00")必为误读, 不当作合法计数
+                valid = False
+
+        if valid and previous >= 0:
+            valid = parsed <= previous and len(str(parsed)) <= len(str(previous))
+
+        if not valid:
+            logger.warning(
+                f'[爬塔] {name} OCR 严格校验拒绝: 原始="{result}", '
+                f'置信度={score:.2f}, 之前={previous}, 采用={expected}'
+            )
+            return expected
+
+        return parsed
+
     def _read_shared_climb_tickets(self):
         self.screenshot()
         if self.appear(self.I_ORCHI_SELECT_NONE):
@@ -93,7 +153,7 @@ class NormalClimbAct:
             )
             return 0
         return self._update_climb_consumable_count(
-            'pass', self.O_REMAIN_PASS.ocr_digit(self.device.image))
+            'pass', self._ocr_climb_count_strict(self.O_REMAIN_PASS, 'pass'))
 
     def _run_climb_branch(self, action_type: str, pass_mode: str = None):
         logger.hr(f'开始爬塔类型: {action_type}', 2)
@@ -731,8 +791,8 @@ class NormalClimbAct:
         desired_enabled = False
         pending_consumption = self.climb_pending_consumption['penta_pass']
         if configured or pending_consumption > 0:
-            raw_remain = self.O_REMAIN_PENTA_PASS.ocr_digit(
-                self.device.image
+            raw_remain = self._ocr_climb_count_strict(
+                self.O_REMAIN_PENTA_PASS, 'penta_pass'
             )
             remain = self._update_climb_consumable_count(
                 'penta_pass', raw_remain
@@ -906,15 +966,19 @@ class NormalClimbAct:
         logger.hr(f'检查 {action_type} 资源')
         self.screenshot()
         if action_type == 'pass':
-            raw_remain = self.O_REMAIN_PASS.ocr_digit(self.device.image)
+            raw_remain = self._ocr_climb_count_strict(self.O_REMAIN_PASS, 'pass')
         elif action_type == 'ap':
-            raw_ap_pass = self.O_REMAIN_AP_PASS.ocr_digit(
-                self.device.image
+            raw_ap_pass = self._ocr_climb_count_strict(
+                self.O_REMAIN_AP_PASS, 'ap_pass'
             )
         elif action_type == 'boss':
-            _, raw_remain, _ = self.O_REMAIN_BOSS.ocr_digit_counter(self.device.image)
+            raw_remain = self._ocr_climb_count_strict(
+                self.O_REMAIN_BOSS, 'boss', counter=True
+            )
         else:
-            raw_remain = self.O_REMAIN_AP100.ocr_digit(self.device.image)
+            raw_remain = self._ocr_climb_count_strict(
+                self.O_REMAIN_AP100, 'ap100'
+            )
 
         remain = None
         if action_type != 'ap':
