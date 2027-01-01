@@ -45,6 +45,11 @@ class AltAccountInfo(AccountInfo):
         default=DateTime.fromisoformat("2023-01-01 00:00:00"),
         description='alt_cooperation_scan_time_help',
     )
+    # 本小号上次协作扫描识别到的协作类型（逗号分隔，空表示无协作），由脚本自动记录
+    cooperation_scan_result: str = Field(
+        default='',
+        description='alt_cooperation_scan_result_help',
+    )
     # 本小号上次完成现世逢魔一键完成（庭院事务晚间补点）的时间，由脚本自动记录
     courtyard_evening_time: DateTime = Field(
         default=DateTime.fromisoformat("2023-01-01 00:00:00"),
@@ -73,6 +78,11 @@ class AltAccountsConfig(ConfigBase):
     cooperation_notify_enable: bool = Field(default=False, description='alt_cooperation_notify_enable_help')
     # onepush 通知渠道配置，同「对弈竞猜」的推送配置格式
     cooperation_notify_config: MultiLine = Field(default='provider: null', description='alt_cooperation_notify_config_help')
+    # 上次协作扫描汇总推送的时间，由脚本自动记录用于中断重启后补推时不重复推送
+    # ui_hidden: 内部状态字段不进前端参数页；default_factory 字段的 schema 无 default 键，会令 /args 接口 KeyError
+    cooperation_notify_time: DateTime = Field(
+        default=DateTime.fromisoformat("2023-01-01 00:00:00"),
+        json_schema_extra={'ui_hidden': True})
     # 全部小号跑完后是否切回主力角色，避免后续任务登录在小号上
     login_back_enable: bool = Field(default=False, description='alt_login_back_enable_help')
     # 切回的主力角色名（需与本账号下已存在的角色名完全一致）
@@ -82,7 +92,7 @@ class AltAccountsConfig(ConfigBase):
     original_costume_config: dict[str, str] = Field(
         default_factory=dict, json_schema_extra={'ui_hidden': True})
 
-    hide_fields = dynamic_hide('original_costume_config')
+    hide_fields = dynamic_hide('original_costume_config', 'cooperation_notify_time')
 
 
 class AltAccounts(ConfigBase):
@@ -153,6 +163,7 @@ class AltAccounts(ConfigBase):
                 if isinstance(v, AltAccountsConfig) and info.context and info.context.get('hide', False):
                     # 外层自定义 serializer 不会执行嵌套模型的 field_serializer，这里显式剔除隐藏项。
                     data.pop('original_costume_config', None)
+                    data.pop('cooperation_notify_time', None)
                 return data
             except AttributeError as e:
                 logger.error(e)

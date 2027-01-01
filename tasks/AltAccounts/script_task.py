@@ -175,7 +175,6 @@ class ScriptTask(GameUi):
         conf = self.config.alt_accounts
         settings = conf.alt_accounts_config
         had_error = False
-        scan_results = []
         # 首个待上抛的子任务异常：轮换收尾后交给调度层保存错误现场并推送通知
         pending_error = None
         for accountInfo in conf.alt_account_list:
@@ -233,10 +232,11 @@ class ScriptTask(GameUi):
                 if types is None:
                     logger.warning('[小号轮换] %s 协作扫描未完成，下轮重试', accountInfo.character)
                 else:
-                    scan_results.append((f'{accountInfo.character}-{accountInfo.svr}', types))
                     logger.info('[小号轮换] %s 协作扫描完成: %s',
                                 accountInfo.character, self._fmt_cooperation_types(types))
+                    # 结果随完成时间一并落盘，中断重启后补推汇总时不丢号
                     conf.update_account_complete_time(accountInfo, kind='scan')
+                    accountInfo.cooperation_scan_result = ','.join(types)
             if daily_due:
                 try:
                     self._run_daily_trifles()
@@ -318,8 +318,8 @@ class ScriptTask(GameUi):
                 else:
                     conf.update_account_complete_time(accountInfo, kind='consignment')
             self.config.save()
-        if scan_results:
-            self._push_cooperation_report(scan_results)
+        # 无论本轮实际扫到几个号，都汇总推送本刷新周期内全部已扫号（含中断重启前已落盘的结果）
+        self._push_cooperation_report()
         # 全部跑完后按需切回主力角色，避免同配置的后续任务登录在小号上
         if settings.login_back_enable and settings.login_back_character:
             back_info = AccountInfo(character=settings.login_back_character)
@@ -408,23 +408,40 @@ class ScriptTask(GameUi):
             parts.append(label)
         return '、'.join(parts)
 
-    def _cooperation_scan_due(self, accountInfo: AccountInfo) -> bool:
-        """悬赏协作 5 点/18 点各刷新一次：上次扫描早于最近一个刷新点就需要重扫"""
+    @staticmethod
+    def _last_refresh_point() -> datetime:
+        """悬赏协作最近一个刷新点：5 点/18 点各刷新一次，扫描结果只对该刷新点之后的轮次有效"""
         now = datetime.now()
         today5 = now.replace(hour=5, minute=0, second=0, microsecond=0)
         today18 = now.replace(hour=18, minute=0, second=0, microsecond=0)
         if now >= today18:
-            ref = today18
-        elif now >= today5:
-            ref = today5
-        else:
-            ref = today18 - timedelta(days=1)
-        return accountInfo.cooperation_scan_time < ref
+            return today18
+        if now >= today5:
+            return today5
+        return today18 - timedelta(days=1)
 
-    def _push_cooperation_report(self, scan_results):
-        """扫描完成后推送汇总；开关关闭、渠道未配置或推送失败都不影响任务本身"""
-        settings = self.config.alt_accounts.alt_accounts_config
+    def _cooperation_scan_due(self, accountInfo: AccountInfo) -> bool:
+        """上次扫描早于最近一个刷新点就需要重扫"""
+        return accountInfo.cooperation_scan_time < self._last_refresh_point()
+
+    def _push_cooperation_report(self):
+        """扫描完成后推送汇总，覆盖本刷新周期内所有已扫号（含中断重启前已落盘的结果）。
+        本周期没有比上次推送更新的扫描结果时不重复推送；开关关闭、渠道未配置或推送失败都不影响任务本身"""
+        conf = self.config.alt_accounts
+        settings = conf.alt_accounts_config
         if not settings.cooperation_notify_enable:
+            return
+        ref = self._last_refresh_point()
+        scan_results = []
+        has_new = False
+        for accountInfo in conf.alt_account_list:
+            if not accountInfo.is_valid() or accountInfo.cooperation_scan_time < ref:
+                continue
+            types = [t for t in accountInfo.cooperation_scan_result.split(',') if t]
+            scan_results.append((f'{accountInfo.character}-{accountInfo.svr}', types))
+            if accountInfo.cooperation_scan_time > settings.cooperation_notify_time:
+                has_new = True
+        if not has_new:
             return
         notifier = Notifier(settings.cooperation_notify_config, enable=True)
         notifier.config_name = self.config.config_name
@@ -432,15 +449,22 @@ class ScriptTask(GameUi):
         # 有勾协的账号排最前，其余有协作的次之，无协作垫底
         ordered = sorted(scan_results,
                          key=lambda item: 0 if '勾协' in item[1] else (1 if item[1] else 2))
-        blocks = [f'扫描时间: {datetime.now().strftime("%H:%M")}']
+        # 协作会被好友陆续接受，越早扫越准：取本周期最近一次扫描的时刻提示数据新鲜度
+        latest = max(info.cooperation_scan_time for info in conf.alt_account_list
+                     if info.is_valid() and info.cooperation_scan_time >= ref)
+        blocks = [f'扫描时间: {latest.strftime("%H:%M")}']
         blocks += [f'{name}: {self._fmt_cooperation_types(types, markdown)}'
                    for name, types in ordered]
         content = '\n'.join(blocks)
         try:
             notifier.push(title='小号协作扫描', content=content, markdown=markdown)
-            logger.info('[小号轮换] 协作扫描汇总已推送')
         except Exception:
             logger.exception('[小号轮换] 协作扫描推送失败')
+            return
+        logger.info('[小号轮换] 协作扫描汇总已推送')
+        # 推送成功才记录时间戳，失败时下一轮重推
+        settings.cooperation_notify_time = datetime.now()
+        self.config.save()
 
     def _daily_not_done(self, accountInfo: AccountInfo) -> bool:
         """本小号今天是否还没跑过每日琐事"""

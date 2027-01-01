@@ -541,6 +541,8 @@
   "alt_cooperation_notify_config_help": "onepush 通知渠道配置（YAML 格式），写法同「对弈竞猜」的推送配置；provider 填 null 表示不发送",
   "cooperation_scan_time": "上次协作扫描",
   "alt_cooperation_scan_time_help": "上次完成悬赏协作扫描的时间，由脚本自动记录，无需手动修改",
+  "cooperation_scan_result": "上次协作类型",
+  "alt_cooperation_scan_result_help": "上次协作扫描识别到的协作类型记录（逗号分隔，空表示无协作），由脚本自动记录，无需手动修改",
   "fixed_time_enable": "每日定时模式",
   "alt_fixed_time_enable_help": "开启后按下面的固定时间点调度（例如悬赏协作 5 点/18 点刷新后各跑一轮），忽略成功间隔；关闭时保持原来的间隔调度",
   "fixed_time_1": "定时一",
