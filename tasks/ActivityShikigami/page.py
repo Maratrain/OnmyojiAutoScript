@@ -138,11 +138,11 @@ page_climb_main = PAGE_ACT_GENERAL_2
 page_climb_main.connect(page_act, GlobalGameAssets.I_UI_BACK_YELLOW, key='climb_main->activity')
 
 # 当期爬塔四种战斗页面。
-page_climb_ap = Page(all_of(ActivityShikigamiAssets.I_PAGE_CHECK_BATTLE_AP, ActivityShikigamiAssets.I_CLIMB_MODE_AP), key='page_climb_ap', name='page_climb_ap', category='activity_shikigami')
+page_climb_ap = Page(ActivityShikigamiAssets.I_PAGE_CHECK_BATTLE_AP, key='page_climb_ap', name='page_climb_ap', category='activity_shikigami')
 page_climb_ap.connect(page_act, GlobalGameAssets.I_UI_BACK_YELLOW, key='climb_ap->activity')
 
-page_climb_pass = Page(all_of(ActivityShikigamiAssets.I_PAGE_CHECK_BATTLE_PASS, ActivityShikigamiAssets.I_CLIMB_MODE_PASS), key='page_climb_pass', name='page_climb_pass', category='activity_shikigami')
-page_climb_pass.connect(PAGE_ACT_GENERAL_1, GlobalGameAssets.I_UI_BACK_YELLOW, key='climb_pass->general_1')
+page_climb_pass = Page(ActivityShikigamiAssets.I_PAGE_CHECK_BATTLE_PASS, key='page_climb_pass', name='page_climb_pass', category='activity_shikigami')
+page_climb_pass.connect(page_act, GlobalGameAssets.I_UI_BACK_YELLOW, key='climb_pass->activity')
 
 page_climb_ap100 = Page(ActivityShikigamiAssets.I_CLIMB_MODE_AP100, key='page_climb_ap100', name='page_climb_ap100', category='activity_shikigami')
 page_climb_ap100.add_enter_failure_hooks(handle_activity_close)
@@ -151,15 +151,15 @@ page_climb_ap100.connect(page_act, GlobalGameAssets.I_UI_BACK_YELLOW, key='climb
 page_climb_boss = Page(ActivityShikigamiAssets.I_AS_BOSS_FIRE, key='page_climb_boss', name='page_climb_boss', category='activity_shikigami')
 page_climb_boss.connect(page_act, GlobalGameAssets.I_UI_BACK_YELLOW, key='climb_boss->activity')
 
-# 当前版本：主页面直达体力、百体、首领和通用页面 1；门票从通用页面 1 进入。
+# 当前版本：主页面直达体力、门票、百体和首领。
 page_act.connect(page_climb_ap, ActivityShikigamiAssets.I_TO_BATTLE_AP,
                  key='activity->climb_ap')
+page_act.connect(page_climb_pass, ActivityShikigamiAssets.I_TO_BATTLE_PASS,
+                 key='activity->climb_pass')
 page_act.connect(page_climb_ap100, ActivityShikigamiAssets.I_TO_BATTLE_AP100,
                  key='activity->climb_ap100')
 page_act.connect(page_climb_boss, ActivityShikigamiAssets.I_TO_BATTLE_BOSS,
                  key='activity->climb_boss')
-PAGE_ACT_GENERAL_1.connect(page_climb_pass, ActivityShikigamiAssets.I_GENERAL_1_TO_CLIMB,
-                          key='general_1->climb_pass')
 
 
 # 走格子主页面（牌中幻境）。

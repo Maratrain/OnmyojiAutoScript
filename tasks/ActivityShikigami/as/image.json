@@ -11,7 +11,7 @@
   {
     "itemName": "ap_lock",
     "imageName": "as_ap_lock.png",
-    "roiFront": "798,656,27,26",
+    "roiFront": "781,653,27,26",
     "roiBack": "686,610,313,92",
     "method": "Template matching",
     "threshold": 0.8,

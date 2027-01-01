@@ -22,12 +22,22 @@
   {
     "itemName": "to_battle_ap",
     "imageName": "climb_to_battle_ap.png",
-    "roiFront": "205,393,40,139",
-    "roiBack": "168,366,126,198",
+    "roiFront": "108,278,55,162",
+    "roiBack": "65,240,150,230",
     "method": "Template matching",
     "threshold": 0.8,
     "profile": "High",
     "description": "前往体力战斗页面"
+  },
+  {
+    "itemName": "to_battle_pass",
+    "imageName": "climb_to_battle_pass.png",
+    "roiFront": "728,156,64,190",
+    "roiBack": "680,120,165,260",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "profile": "High",
+    "description": "前往门票战斗页面"
   },
   {
     "itemName": "to_battle_ap100",
