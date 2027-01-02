@@ -824,6 +824,8 @@
   "resource_precache_enable_help": "默认关闭。开启后，脚本启动时会先将当前使用的OCR模型加载到OCR服务内存，预缓存完成后才开始执行任务。修改后需停止当前运行的脚本，再重新启动脚本生效。",
   "save_touch_fish": "惠比寿的摸鱼行动",
   "save_touch_fish_help": "默认使用全部存储按钮，主要目的是为了配合真蛇每周打一次即可获得俩次奖励(并不会节省体力)",
+  "charm_gift": "魅力值获取",
+  "charm_gift_help": "在阵容助手的社区里赠送攻略作者金币礼物获取魅力值",
   "income_stat": "统计每日收益",
   "serial": "模拟器序列号",
   "handle": "窗口句柄",

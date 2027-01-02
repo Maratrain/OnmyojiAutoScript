@@ -1,0 +1,92 @@
+[
+  {
+    "itemName": "wt_charm_la",
+    "imageName": "charm_wt_charm_la.png",
+    "roiFront": "282,11,43,41",
+    "roiBack": "270,2,70,60",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "description": "式神录页左上角阵容助手入口"
+  },
+  {
+    "itemName": "wt_charm_community",
+    "imageName": "charm_wt_charm_community.png",
+    "roiFront": "26,236,30,76",
+    "roiBack": "10,200,60,130",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "description": "阵容助手左侧社区页签"
+  },
+  {
+    "itemName": "wt_charm_check",
+    "imageName": "charm_wt_charm_check.png",
+    "roiFront": "114,87,98,25",
+    "roiBack": "105,80,320,50",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "description": "社区页标志(斗技社区下拉框)"
+  },
+  {
+    "itemName": "wt_charm_tutorial",
+    "imageName": "charm_wt_charm_tutorial.png",
+    "roiFront": "587,150,96,22",
+    "roiBack": "560,95,540,140",
+    "method": "Template matching",
+    "threshold": 0.75,
+    "description": "首次进入社区的教程气泡"
+  },
+  {
+    "itemName": "wt_charm_gift_icon_1",
+    "imageName": "charm_wt_charm_gift_icon_1.png",
+    "roiFront": "1110,156,30,22",
+    "roiBack": "1095,135,60,55",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "description": "第一行阵容的赠送礼物图标"
+  },
+  {
+    "itemName": "wt_charm_gift_icon_2",
+    "imageName": "charm_wt_charm_gift_icon_2.png",
+    "roiFront": "1110,322,30,22",
+    "roiBack": "1095,301,60,55",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "description": "第二行阵容的赠送礼物图标"
+  },
+  {
+    "itemName": "wt_charm_gift_icon_3",
+    "imageName": "charm_wt_charm_gift_icon_3.png",
+    "roiFront": "1110,491,30,22",
+    "roiBack": "1095,470,60,55",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "description": "第三行阵容的赠送礼物图标"
+  },
+  {
+    "itemName": "wt_charm_fan",
+    "imageName": "charm_wt_charm_fan.png",
+    "roiFront": "1146,138,84,74",
+    "roiBack": "1125,90,140,145",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "description": "晴明扇礼物卡片"
+  },
+  {
+    "itemName": "wt_charm_max",
+    "imageName": "charm_wt_charm_max.png",
+    "roiFront": "1016,619,44,46",
+    "roiBack": "1000,605,75,70",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "description": "礼物数量拉满的双箭头按钮"
+  },
+  {
+    "itemName": "wt_charm_close",
+    "imageName": "charm_wt_charm_close.png",
+    "roiFront": "1196,17,34,34",
+    "roiBack": "1185,5,55,55",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "description": "赠送面板右上角关闭按钮"
+  }
+]

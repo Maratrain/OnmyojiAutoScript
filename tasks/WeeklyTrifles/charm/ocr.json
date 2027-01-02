@@ -1,0 +1,20 @@
+[
+  {
+    "itemName": "wt_charm_week",
+    "roiFront": "1100,568,140,36",
+    "roiBack": "1100,568,140,36",
+    "mode": "Full",
+    "method": "Default",
+    "keyword": "",
+    "description": "本周获得魅力值数值区"
+  },
+  {
+    "itemName": "wt_charm_count",
+    "roiFront": "850,624,95,36",
+    "roiBack": "850,624,95,36",
+    "mode": "Digit",
+    "method": "Default",
+    "keyword": "",
+    "description": "当前礼物数量"
+  }
+]

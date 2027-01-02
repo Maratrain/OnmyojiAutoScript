@@ -111,3 +111,40 @@ class WeeklyTriflesAssets:
 	O_WT_SAVE_COST = RuleOcr(roi=(1162,676,35,24), area=(1156,670,52,40), mode="Digit", method="Default", keyword="", name="wt_save_cost")
 
 
+	# Click Rule Assets
+	# 教程气泡点击任意位置继续的落点 
+	C_WT_CHARM_TUTORIAL_CLICK = RuleClick(roi_front=(700,150,300,60), roi_back=(700,150,300,60), name="wt_charm_tutorial_click")
+	# 赠送按钮(金额宽度可变,固定点按钮中心) 
+	C_WT_CHARM_SEND = RuleClick(roi_front=(1085,615,175,55), roi_back=(1085,615,175,55), name="wt_charm_send")
+
+
+	# Image Rule Assets
+	# 式神录页左上角阵容助手入口 
+	I_WT_CHARM_LA = RuleImage(roi_front=(282,11,43,41), roi_back=(270,2,70,60), threshold=0.8, method="Template matching", file="./tasks/WeeklyTrifles/charm/charm_wt_charm_la.png")
+	# 阵容助手左侧社区页签 
+	I_WT_CHARM_COMMUNITY = RuleImage(roi_front=(26,236,30,76), roi_back=(10,200,60,130), threshold=0.8, method="Template matching", file="./tasks/WeeklyTrifles/charm/charm_wt_charm_community.png")
+	# 社区页标志(斗技社区下拉框) 
+	I_WT_CHARM_CHECK = RuleImage(roi_front=(114,87,98,25), roi_back=(105,80,320,50), threshold=0.8, method="Template matching", file="./tasks/WeeklyTrifles/charm/charm_wt_charm_check.png")
+	# 首次进入社区的教程气泡 
+	I_WT_CHARM_TUTORIAL = RuleImage(roi_front=(587,150,96,22), roi_back=(560,95,540,140), threshold=0.75, method="Template matching", file="./tasks/WeeklyTrifles/charm/charm_wt_charm_tutorial.png")
+	# 第一行阵容的赠送礼物图标 
+	I_WT_CHARM_GIFT_ICON_1 = RuleImage(roi_front=(1110,156,30,22), roi_back=(1095,135,60,55), threshold=0.8, method="Template matching", file="./tasks/WeeklyTrifles/charm/charm_wt_charm_gift_icon_1.png")
+	# 第二行阵容的赠送礼物图标 
+	I_WT_CHARM_GIFT_ICON_2 = RuleImage(roi_front=(1110,322,30,22), roi_back=(1095,301,60,55), threshold=0.8, method="Template matching", file="./tasks/WeeklyTrifles/charm/charm_wt_charm_gift_icon_2.png")
+	# 第三行阵容的赠送礼物图标 
+	I_WT_CHARM_GIFT_ICON_3 = RuleImage(roi_front=(1110,491,30,22), roi_back=(1095,470,60,55), threshold=0.8, method="Template matching", file="./tasks/WeeklyTrifles/charm/charm_wt_charm_gift_icon_3.png")
+	# 晴明扇礼物卡片 
+	I_WT_CHARM_FAN = RuleImage(roi_front=(1146,138,84,74), roi_back=(1125,90,140,145), threshold=0.8, method="Template matching", file="./tasks/WeeklyTrifles/charm/charm_wt_charm_fan.png")
+	# 礼物数量拉满的双箭头按钮 
+	I_WT_CHARM_MAX = RuleImage(roi_front=(1016,619,44,46), roi_back=(1000,605,75,70), threshold=0.8, method="Template matching", file="./tasks/WeeklyTrifles/charm/charm_wt_charm_max.png")
+	# 赠送面板右上角关闭按钮 
+	I_WT_CHARM_CLOSE = RuleImage(roi_front=(1196,17,34,34), roi_back=(1185,5,55,55), threshold=0.8, method="Template matching", file="./tasks/WeeklyTrifles/charm/charm_wt_charm_close.png")
+
+
+	# Ocr Rule Assets
+	# 本周获得魅力值数值区 
+	O_WT_CHARM_WEEK = RuleOcr(roi=(1100,568,140,36), area=(1100,568,140,36), mode="Full", method="Default", keyword="", name="wt_charm_week")
+	# 当前礼物数量 
+	O_WT_CHARM_COUNT = RuleOcr(roi=(850,624,95,36), area=(850,624,95,36), mode="Digit", method="Default", keyword="", name="wt_charm_count")
+
+

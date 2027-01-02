@@ -1,0 +1,14 @@
+[
+  {
+    "itemName": "wt_charm_tutorial_click",
+    "roiFront": "700,150,300,60",
+    "roiBack": "700,150,300,60",
+    "description": "教程气泡点击任意位置继续的落点"
+  },
+  {
+    "itemName": "wt_charm_send",
+    "roiFront": "1085,615,175,55",
+    "roiBack": "1085,615,175,55",
+    "description": "赠送按钮(金额宽度可变,固定点按钮中心)"
+  }
+]
