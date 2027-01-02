@@ -425,23 +425,28 @@ class ScriptTask(GameUi):
         return accountInfo.cooperation_scan_time < self._last_refresh_point()
 
     def _push_cooperation_report(self):
-        """扫描完成后推送汇总，覆盖本刷新周期内所有已扫号（含中断重启前已落盘的结果）。
-        本周期没有比上次推送更新的扫描结果时不重复推送；开关关闭、渠道未配置或推送失败都不影响任务本身"""
+        """扫描完成后推送汇总，只推上次推送后新扫的号，补扫轮次不重复推送已推过的号。
+        推送失败不记录时间戳，下一轮把未推成的号整体重推（含中断重启前已落盘的结果），不丢号；
+        开关关闭、渠道未配置或推送失败都不影响任务本身"""
         conf = self.config.alt_accounts
         settings = conf.alt_accounts_config
         if not settings.cooperation_notify_enable:
             return
         ref = self._last_refresh_point()
+        notify_time = settings.cooperation_notify_time
         scan_results = []
-        has_new = False
+        latest = None
         for accountInfo in conf.alt_account_list:
             if not accountInfo.is_valid() or accountInfo.cooperation_scan_time < ref:
                 continue
+            if accountInfo.cooperation_scan_time <= notify_time:
+                # 该号已包含在上次推送里（推送时刻晚于其扫描时刻），补扫轮次不再重复推送
+                continue
             types = [t for t in accountInfo.cooperation_scan_result.split(',') if t]
             scan_results.append((f'{accountInfo.character}-{accountInfo.svr}', types))
-            if accountInfo.cooperation_scan_time > settings.cooperation_notify_time:
-                has_new = True
-        if not has_new:
+            latest = (accountInfo.cooperation_scan_time if latest is None
+                      else max(latest, accountInfo.cooperation_scan_time))
+        if not scan_results:
             return
         notifier = Notifier(settings.cooperation_notify_config, enable=True)
         notifier.config_name = self.config.config_name
@@ -449,9 +454,7 @@ class ScriptTask(GameUi):
         # 有勾协的账号排最前，其余有协作的次之，无协作垫底
         ordered = sorted(scan_results,
                          key=lambda item: 0 if '勾协' in item[1] else (1 if item[1] else 2))
-        # 协作会被好友陆续接受，越早扫越准：取本周期最近一次扫描的时刻提示数据新鲜度
-        latest = max(info.cooperation_scan_time for info in conf.alt_account_list
-                     if info.is_valid() and info.cooperation_scan_time >= ref)
+        # 协作会被好友陆续接受，越早扫越准：取本次推送名单里最近一次扫描的时刻提示数据新鲜度
         blocks = [f'扫描时间: {latest.strftime("%H:%M")}']
         blocks += [f'{name}: {self._fmt_cooperation_types(types, markdown)}'
                    for name, types in ordered]
